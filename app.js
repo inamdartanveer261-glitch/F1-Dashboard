@@ -40,6 +40,9 @@ async function renderF1Home(sorted){
  $("f1QuickGrid").innerHTML=cards.join("")||'<div class="empty-state">No upcoming event information is available.</div>';
 }
 
+const official2027=[["Bahrain","Sakhir","Bahrain","2027-03-12","2027-03-14"],["Saudi Arabian","Jeddah","Saudi Arabia","2027-03-19","2027-03-21"],["Australian","Melbourne","Australia","2027-04-02","2027-04-04"],["Japanese","Suzuka","Japan","2027-04-09","2027-04-11"],["Chinese","Shanghai","China","2027-04-16","2027-04-18"],["Miami","Miami","United States","2027-04-30","2027-05-02"],["Canadian","Montréal","Canada","2027-05-21","2027-05-23"],["Monaco","Monte Carlo","Monaco","2027-06-04","2027-06-06"],["Portuguese","Portimão","Portugal","2027-06-18","2027-06-20"],["British","Silverstone","United Kingdom","2027-07-02","2027-07-04"],["Austrian","Spielberg","Austria","2027-07-09","2027-07-11"],["Belgian","Spa-Francorchamps","Belgium","2027-07-23","2027-07-25"],["Hungarian","Budapest","Hungary","2027-07-30","2027-08-01"],["Italian","Monza","Italy","2027-09-03","2027-09-05"],["Spanish","Madrid","Spain","2027-09-10","2027-09-12"],["Azerbaijan","Baku","Azerbaijan","2027-09-24","2027-09-26"],["Turkish","Istanbul","Türkiye","2027-10-01","2027-10-03"],["Singapore","Singapore","Singapore","2027-10-08","2027-10-10"],["United States","Austin","United States","2027-10-22","2027-10-24"],["Mexico City","Mexico City","Mexico","2027-10-29","2027-10-31"],["São Paulo","São Paulo","Brazil","2027-11-05","2027-11-07"],["Las Vegas","Las Vegas","United States","2027-11-18","2027-11-20"],["Qatar","Lusail","Qatar","2027-12-03","2027-12-05"],["Abu Dhabi","Yas Island","United Arab Emirates","2027-12-10","2027-12-12"]];
+function fallback2027(){return official2027.map((x,i)=>({meeting_key:"official-2027-"+(i+1),meeting_name:x[0]+" Grand Prix",location:x[1],country_name:x[2],date_start:x[3]+"T12:00:00Z",date_end:x[4]+"T23:59:00Z",round:i+1,calendar_source:"FIA / Formula 1 official calendar"}))}
+async function loadCalendarYear(year){const y=String(year);if(y==="2027"){try{const m=await api("/meetings?year=2027");if(m.length>=20)return m.sort((a,b)=>Date.parse(a.date_start)-Date.parse(b.date_start))}catch(e){}return fallback2027()}try{const m=await api("/meetings?year="+encodeURIComponent(y));if(m.length)return m.sort((a,b)=>Date.parse(a.date_start)-Date.parse(b.date_start))}catch(e){}const d=await jol("/"+y+"/races.json?limit=100"),rs=rows(d,"Races");if(rs.length)return rs.map(r=>({meeting_key:"jol-"+y+"-"+r.round,meeting_name:r.raceName,location:r.Circuit?.Location?.locality||"",country_name:r.Circuit?.Location?.country||"",date_start:r.date+"T"+(r.time||"12:00:00Z"),date_end:r.date+"T23:59:00Z",round:Number(r.round)}));throw Error("Calendar providers unavailable")}
 function renderCalendar(list){
  let sorted=[...list].sort((a,b)=>new Date(a.date_start||0)-new Date(b.date_start||0));
  renderF1Home(sorted);
@@ -321,53 +324,20 @@ async function loadTelemetry(){
 }
 
 async function initResults(year){
- const box=$("resultRound");
- box.innerHTML='<option value="">Loading race calendar…</option>';
- try{
-  const data=await jol("/"+year+"/races.json?limit=100"),races=rows(data,"Races");
-  if(!races.length)throw Error("No races in calendar");
-  box.innerHTML=races.map(r=>'<option value="'+esc(r.round)+'" data-date="'+esc(r.date||"")+'">ROUND '+esc(r.round)+" · "+esc(r.raceName)+'</option>').join("");
-  const now=new Date();
-  const completed=races.filter(r=>r.date&&new Date(r.date+"T23:59:59Z")<now);
-  if(completed.length)box.value=String(completed[completed.length-1].round);
-  await loadArchiveResults();
- }catch(e){
-  box.innerHTML='<option value="">Schedule unavailable</option>';
-  $("archiveResults").innerHTML='<tr><td colspan="5" class="empty-state">Could not load the race calendar. Check your connection and try again.</td></tr>';
- }
+ const box=$("resultRound");box.innerHTML='<option value="">Loading race calendar…</option>';
+ try{let data=await jol("/"+year+"/races.json?limit=100"),races=rows(data,"Races");if(!races.length)throw Error("No archive races");box.innerHTML=races.map(r=>'<option value="'+esc(r.round)+'" data-date="'+esc(r.date||"")+'">ROUND '+esc(r.round)+" · "+esc(r.raceName)+'</option>').join("");const done=races.filter(r=>r.date&&Date.parse(r.date+"T23:59:59Z")<Date.now());if(done.length)box.value=String(done[done.length-1].round);await loadArchiveResults()}
+ catch(e){try{const meetings=await loadCalendarYear(year);box.innerHTML=meetings.map((m,i)=>'<option value="'+esc(m.round||i+1)+'">ROUND '+String(i+1).padStart(2,"0")+' · '+esc(m.meeting_name)+'</option>').join("");const done=meetings.filter(m=>Date.parse(m.date_end||m.date_start)<Date.now());if(done.length)box.value=String(done[done.length-1].round||meetings.indexOf(done[done.length-1])+1);await loadArchiveResults()}catch(err){box.innerHTML='<option value="">Calendar unavailable</option>';$("archiveResults").innerHTML='<tr><td colspan="5" class="empty-state">No calendar provider available. Try again later.</td></tr>'}}
 }
 async function loadArchiveResults(){
  const y=$("resultsYear").value,round=$("resultRound").value,type=$("resultType").value;
- if(!round){$("archiveResults").innerHTML='<tr><td colspan="5" class="empty-state">Choose a completed Grand Prix to see its classification.</td></tr>';return}
- $("archiveResults").innerHTML='<tr><td colspan="5" class="empty-state">Fetching '+esc(type)+' classification…</td></tr>';
- const key=type==="qualifying"?"QualifyingResults":type==="sprint"?"SprintResults":"Results";
- let list=[],eventName="";
- try{
-  const data=await jol("/"+y+"/"+round+"/"+type+".json?limit=100");
-  const races=rows(data,"Races");list=races[0]?.[key]||[];eventName=races[0]?.raceName||"";
- }catch(e){console.warn("Jolpica archive fallback:",e)}
- if(!list.length&&Number(y)>=2023){
-  try{
-   const meetings=await api("/meetings?year="+encodeURIComponent(y));
-   const race=meetings.find(m=>String(m.meeting_official_name||m.meeting_name||"").toLowerCase().includes(String(eventName).toLowerCase())&&eventName)||meetings[Number(round)-1];
-   if(race){
-    const sessions=await api("/sessions?meeting_key="+race.meeting_key);
-    const wanted=type==="qualifying"?/^qualifying$/i:type==="sprint"?/^sprint$/i:/^race$/i;
-    const session=sessions.filter(x=>wanted.test(x.session_name||"")).sort((a,b)=>Date.parse(b.date_start)-Date.parse(a.date_start))[0];
-    if(session){
-     const [results,drivers]=await Promise.all([api("/session_result?session_key="+session.session_key),api("/drivers?session_key="+session.session_key)]);
-     const byNo=new Map(drivers.map(d=>[String(d.driver_number),d]));
-     list=results.map(r=>{const d=byNo.get(String(r.driver_number))||{};return {position:r.position,Driver:{givenName:d.first_name||"",familyName:d.last_name||d.name_acronym||("Car "+r.driver_number)},Constructor:{name:d.team_name||"—"},Time:{time:r.duration?String(r.duration)+" s":r.gap_to_leader?String(r.gap_to_leader):""},status:r.dnf?"DNF":r.dns?"DNS":r.dsq?"DSQ":"Finished",points:r.points??"—"}}).sort((a,b)=>Number(a.position||999)-Number(b.position||999));
-     eventName=race.meeting_name||eventName;
-    }
-   }
-  }catch(e){console.warn("OpenF1 archive fallback:",e)}
- }
- $("archiveResults").innerHTML=list.map(r=>'<tr><td>'+esc(r.position||"—")+'</td><td><div class="driver-cell">'+esc([r.Driver?.givenName,r.Driver?.familyName].filter(Boolean).join(" ")||"—")+'</div></td><td class="team-cell">'+esc(r.Constructor?.name||"—")+'</td><td>'+esc(r.Time?.time||r.status||r.Q3||r.Q2||r.Q1||"—")+'</td><td><strong>'+esc(r.points??"—")+'</strong></td></tr>').join("")||'<tr><td colspan="5" class="empty-state">No published '+esc(type)+' classification exists for this round yet. Upcoming races will appear here after the session is completed and results are released.</td></tr>';
- const status=document.getElementById("archiveResults");
- if(list.length&&eventName)status.dataset.event=eventName;
+ if(!round){$("archiveResults").innerHTML='<tr><td colspan="5" class="empty-state">Choose a Grand Prix.</td></tr>';return}
+ $("archiveResults").innerHTML='<tr><td colspan="5" class="empty-state">Loading '+esc(type)+' classification…</td></tr>';
+ const key=type==="qualifying"?"QualifyingResults":type==="sprint"?"SprintResults":"Results";let list=[],eventName="";
+ try{const data=await jol("/"+y+"/"+round+"/"+type+".json?limit=100");const races=rows(data,"Races");list=races[0]?.[key]||[];eventName=races[0]?.raceName||""}catch(e){}
+ if(!list.length&&Number(y)>=2023&&Number(y)<=2026){try{const meetings=await api("/meetings?year="+y),m=meetings.sort((a,b)=>Date.parse(a.date_start)-Date.parse(b.date_start))[Number(round)-1];if(m){const sessions=await api("/sessions?meeting_key="+m.meeting_key),re=type==="qualifying"?/^qualifying$/i:type==="sprint"?/^sprint(?!.*qualifying)/i:/^race$/i;const session=sessions.find(x=>re.test(x.session_name||""));if(session){const [results,drivers]=await Promise.all([api("/session_result?session_key="+session.session_key),api("/drivers?session_key="+session.session_key)]),byNo=new Map(drivers.map(d=>[String(d.driver_number),d]));list=results.map(r=>{const d=byNo.get(String(r.driver_number))||{};return{position:r.position,Driver:{givenName:d.first_name||"",familyName:d.last_name||d.name_acronym||("Car "+r.driver_number)},Constructor:{name:d.team_name||"—"},Time:{time:r.duration?String(r.duration)+" s":r.gap_to_leader||""},status:r.dnf?"DNF":r.dns?"DNS":r.dsq?"DSQ":"Finished",points:r.points??"—"}}).sort((a,b)=>Number(a.position||999)-Number(b.position||999));eventName=m.meeting_name}}}catch(e){}}
+ if(list.length){$("archiveResults").innerHTML=list.map(r=>'<tr><td>'+esc(r.position||"—")+'</td><td><div class="driver-cell">'+esc([r.Driver?.givenName,r.Driver?.familyName].filter(Boolean).join(" ")||"—")+'</div></td><td class="team-cell">'+esc(r.Constructor?.name||"—")+'</td><td>'+esc(r.Time?.time||r.status||r.Q3||r.Q2||r.Q1||"—")+'</td><td><strong>'+esc(r.points??"—")+'</strong></td></tr>').join("");$("archiveResults").dataset.event=eventName}
+ else $("archiveResults").innerHTML='<tr><td colspan="5" class="empty-state">'+(Number(y)>new Date().getFullYear()?'Season not started yet. Official calendar is shown above; results will populate after each session.':'No published '+esc(type)+' classification for this event yet. Try another session or Grand Prix.')+'</td></tr>';
 }
-
 async function populateCompareDrivers(){
  try{
   const data=await jol("/2026/drivers.json?limit=100"),list=rows(data,"Drivers");
@@ -406,10 +376,11 @@ async function openCircuitDetail(id,name,lat,lon){const spec=circuitSpecs[id]||{
 async function loadCircuits(year){try{const data=await jol("/circuits.json?limit=1000"),list=rows(data,"Circuits");list.sort((a,b)=>String(a.circuitName).localeCompare(String(b.circuitName)));$("circuitCount").textContent=list.length+" HISTORIC & CURRENT VENUES";$("circuitCards").innerHTML=list.map((c,i)=>'<article class="circuit-card" data-search="'+esc([c.circuitName,c.Location?.locality,c.Location?.country].join(" ").toLowerCase())+'"><span class="circuit-round">'+String(i+1).padStart(2,"0")+'</span><p class="section-kicker">'+esc(c.Location?.locality||"RACE CIRCUIT")+'</p><strong>'+esc(c.circuitName)+'</strong><span>'+esc(c.Location?.country)+'</span><br><button class="circuit-map-btn" data-id="'+esc(c.circuitId)+'" data-name="'+esc(c.circuitName)+'" data-lat="'+esc(c.Location?.lat)+'" data-lon="'+esc(c.Location?.long)+'">EXPLORE CIRCUIT ↗</button></article>').join("")||'<div class="empty-state">Circuit archive unavailable.</div>'}catch(e){$("circuitCount").textContent="CIRCUIT FEED OFFLINE";$("circuitCards").innerHTML='<div class="empty-state">Circuit data unavailable. Check your connection and retry.</div>'}}
 async function loadDashboard(){
  $("dataStatus").textContent="CONNECTING TO RACE DATA";$("updatedAt").textContent="FETCHING";
- let year=$("standingsYear").value;
- try{let [meetings,drivers]=await Promise.all([api("/meetings?year=2026"),api("/drivers?session_key=latest")]);renderCalendar(meetings);if(drivers.length)renderDrivers(drivers)}catch(e){$("calendarList").innerHTML='<div class="empty-state">Calendar API temporarily unavailable.</div>'}
+ const year=$("standingsYear").value;
+ try{const [meetings,drivers]=await Promise.all([loadCalendarYear($("calendarYear")?.value||"2026"),api("/drivers?session_key=latest").catch(()=>[])]);renderCalendar(meetings);if(drivers.length)renderDrivers(drivers);if($("calendarSource"))$("calendarSource").textContent=meetings[0]?.calendar_source||"OPENF1 / JOLPICA"}catch(e){$("calendarList").innerHTML='<div class="empty-state">Calendar providers temporarily unavailable. Change season or retry.</div>'}
  await Promise.all([loadLive(),loadStandings(year),loadProfiles($("driverSeason").value||"2026"),populateCompareDrivers(),initHub($("hubYear").value),initResults($("resultsYear").value),loadCircuits("2026")]);
  $("yearNow").textContent=new Date().getFullYear();$("seasonPill").textContent="2026 SEASON";
+ $("calendarYear")?.addEventListener("change",async e=>{const y=e.target.value;$("calendarList").innerHTML='<div class="empty-state">Loading '+esc(y)+' calendar…</div>';try{const list=await loadCalendarYear(y);renderCalendar(list);$("calendarSource").textContent=y==="2027"?"FIA / FORMULA 1 OFFICIAL 2027 CALENDAR":"OPENF1 / JOLPICA · "+y}catch(err){$("calendarList").innerHTML='<div class="empty-state">Calendar temporarily unavailable. Retry.</div>'}});
 }
 
 $("f1QuickGrid").addEventListener("click",async e=>{
@@ -467,10 +438,25 @@ function renderApexTeams(){
 function showApexTeam(index){
  const t=apexTeams[index];if(!t)return;
  const standing=apexConstructorStandings.find(x=>(x.Constructor?.name||"").toLowerCase().includes(t.name.toLowerCase())||t.name.toLowerCase().includes((x.Constructor?.name||"").toLowerCase()));
- const driverCards=t.drivers.map((name,i)=>{const d=currentGrid2026.find(x=>x.name===name);return '<div class="team-driver-row"><span class="team-driver-number">'+(d?esc(d.number):String(i+1).padStart(2,"0"))+'</span><span><b>'+esc(name)+'</b><small>'+esc(d?.code||"2026 DRIVER LINE-UP")+'</small></span></div>'}).join("");
- $("teamDetailBody").innerHTML='<div class="team-detail-hero" style="--team:'+t.colour+'"><span class="team-logo-art team-logo-large"><b>'+esc(t.short)+'</b><i>APEX</i></span><div><p class="section-kicker">2026 CONSTRUCTOR PROFILE</p><h2>'+esc(t.name)+'</h2><p>'+esc(t.full)+'</p></div></div><div class="team-detail-stats"><div><small>CHAMPIONSHIP POSITION</small><b>'+(standing?("P"+esc(standing.position)):"—")+'</b></div><div><small>POINTS</small><b>'+(standing?esc(standing.points):"—")+'</b></div><div><small>POWER UNIT</small><b>'+esc(t.engine)+'</b></div></div><h3 class="team-roster-title">2026 DRIVER LINE-UP</h3><div class="team-driver-list">'+driverCards+'</div><a class="team-official-link" href="'+esc(t.url)+'" target="_blank" rel="noopener">VISIT TEAM WEBSITE ↗</a><p class="team-detail-note">Team standings are supplied by the public championship data feed when available. APEX badges are original fan-made graphics, not official team marks.</p>';
+ const info={
+ "Mercedes":["Brackley, United Kingdom","Toto Wolff","2010","8 constructors' titles","Mercedes-AMG","Works team with an engineering base in Brackley."],
+ "Ferrari":["Maranello, Italy","Frédéric Vasseur","1950","16 constructors' titles","Ferrari","The longest-running entrant in the Formula 1 world championship."],
+ "Red Bull Racing":["Milton Keynes, United Kingdom","Laurent Mekies","2005","6 constructors' titles","Red Bull Ford","Championship-winning team based in Milton Keynes."],
+ "McLaren":["Woking, United Kingdom","Andrea Stella","1966","10 constructors' titles","Mercedes","Historic British constructor with multiple championship eras."],
+ "Racing Bulls":["Faenza, Italy","Alan Permane","2006 (Toro Rosso lineage)","—","Red Bull Ford","Red Bull sister team and driver development pathway."],
+ "Alpine":["Enstone, United Kingdom","Flavio Briatore (Executive Advisor)","1986 (Benetton lineage)","2 titles as Renault","Mercedes","Enstone-based operation with a long Renault and Benetton history."],
+ "Haas F1 Team":["Kannapolis, United States","Ayao Komatsu","2016","—","Ferrari","American constructor with its technical base in North Carolina."],
+ "Audi":["Hinwil, Switzerland","Jonathan Wheatley","2026","—","Audi","Audi works entry built around the former Sauber operation."],
+ "Williams":["Grove, United Kingdom","James Vowles","1977","9 constructors' titles","Mercedes","Historic British constructor with nine team championships."],
+ "Aston Martin":["Silverstone, United Kingdom","Andy Cowell","1959 (constructor lineage)","—","Honda","Silverstone-based team competing under the Aston Martin name."],
+ "Cadillac":["United States","Graeme Lowdon","2026","—","Ferrari","American manufacturer entry joining the Formula 1 grid."]
+ };
+ const p=info[t.name]||["—","—","—","—",t.engine,"Team information."];
+ const driverCards=t.drivers.map((name,i)=>{const d=currentGrid2026.find(x=>x.name===name);return '<a class="team-driver-row team-driver-link" href="#drivers" data-driver-name="'+esc(name)+'"><span class="team-driver-number">'+esc(d?.number||String(i+1).padStart(2,"0"))+'</span><span><b>'+esc(name)+'</b><small>'+esc(d?.code||"2026 DRIVER")+' · VIEW DRIVER PROFILE ↗</small></span></a>'}).join("");
+ $("teamDetailBody").innerHTML='<div class="team-detail-hero" style="--team:'+t.colour+'"><div class="team-emblem"><span>'+esc(t.short)+'</span><small>APEX PADDOCK</small></div><div><p class="section-kicker">APEX TEAM PROFILE · 2026</p><h2>'+esc(t.name)+'</h2><p>'+esc(t.full)+'</p><a class="team-official-link" href="'+esc(t.url)+'" target="_blank" rel="noopener">OFFICIAL TEAM WEBSITE ↗</a></div></div><div class="team-detail-stats"><div><small>CHAMPIONSHIP POSITION</small><b>'+(standing?"P"+esc(standing.position):"—")+'</b></div><div><small>CHAMPIONSHIP POINTS</small><b>'+(standing?esc(standing.points):"Awaiting feed")+'</b></div><div><small>POWER UNIT</small><b>'+esc(p[4])+'</b></div></div><div class="team-info-grid"><article><small>HEADQUARTERS</small><b>'+esc(p[0])+'</b></article><article><small>TEAM LEADERSHIP</small><b>'+esc(p[1])+'</b></article><article><small>F1 ENTRY / LINEAGE</small><b>'+esc(p[2])+'</b></article><article><small>CONSTRUCTOR TITLES</small><b>'+esc(p[3])+'</b></article></div><h3 class="team-roster-title">2026 DRIVER LINE-UP</h3><div class="team-driver-list">'+driverCards+'</div><section class="team-about"><h3>TEAM OVERVIEW</h3><p>'+esc(p[5])+'</p><p>Power unit: '+esc(p[4])+'. Championship position and points update when official public classifications are available.</p></section><p class="team-detail-note">APEX uses original fan-made emblems, not official trademark artwork. Team names and trademarks belong to their respective owners.</p>';
  $("teamDetailModal").showModal();
 }
+$("teamDetailBody")?.addEventListener("click",e=>{const link=e.target.closest("[data-driver-name]");if(link){const name=link.dataset.driverName;$("teamDetailModal").close();const card=[...document.querySelectorAll(".driver-card")].find(x=>x.innerText.includes(name));if(card)card.scrollIntoView({behavior:"smooth",block:"center"})}});
 async function loadApexTeams(){
  renderApexTeams();
  try{const data=await jol("/2026/constructorStandings/1.json?limit=100");apexConstructorStandings=rows(data,"ConstructorStandings");renderApexTeams()}catch(e){console.warn("Constructor standings unavailable",e)}
