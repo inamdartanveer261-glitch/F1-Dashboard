@@ -10,11 +10,18 @@ async function api(path){let r=await fetch(API+path);if(!r.ok)throw Error("OpenF
 async function jol(path){let r=await fetch(JOL+path);if(!r.ok)throw Error("Jolpica "+r.status);return r.json()}
 function rows(data,key){let mr=data?.MRData||{};let direct=Object.values(mr).find(v=>v&&Array.isArray(v[key]));if(direct)return direct[key];let nested=Object.values(mr).find(v=>v&&Array.isArray(v.StandingsLists));return nested?.StandingsLists?.[0]?.[key]||[]}
 function latestBy(items,key){let m=new Map();items.forEach(x=>{let old=m.get(x[key]);if(!old||new Date(x.date)>new Date(old.date))m.set(x[key],x)});return [...m.values()]}
-function renderDrivers(list,positions=[]){
+function renderDrivers(list,positions=[],intervals=[],laps=[]){
  activeDrivers=list||[];
- let pos=new Map(positions.map(x=>[x.driver_number,x.position]));
- let sorted=[...list].sort((a,b)=>(pos.get(a.driver_number)||999)-(pos.get(b.driver_number)||999));
- $("leaderboard").innerHTML=sorted.map(d=>'<tr><td>'+(pos.get(d.driver_number)||"—")+'</td><td><div class="driver-cell"><i class="team-stripe" style="--team:'+col(d.team_colour||palette[d.team_name])+'"></i>'+esc(d.name_acronym||"DRV")+'<span class="driver-code">'+esc(d.full_name)+'</span></div></td><td class="team-cell">'+esc(d.team_name)+'</td><td>'+esc(d.driver_number)+'</td><td>'+esc(d.country_code)+'</td></tr>').join("")||'<tr><td colspan="5" class="empty-state">No driver data for this session.</td></tr>';
+ const pos=new Map(positions.map(x=>[x.driver_number,x.position]));
+ const gaps=new Map(latestBy(intervals,"driver_number").map(x=>[x.driver_number,x]));
+ const latestLaps=new Map(latestBy(laps,"driver_number").map(x=>[x.driver_number,x]));
+ const sorted=[...list].sort((a,b)=>(pos.get(a.driver_number)||999)-(pos.get(b.driver_number)||999));
+ $("leaderboard").innerHTML=sorted.map(d=>{
+  const gap=gaps.get(d.driver_number)||{},lap=latestLaps.get(d.driver_number)||{};
+  const gapText=Number.isFinite(Number(gap.gap_to_leader))?(Number(gap.gap_to_leader)===0?"LEADER":"+"+Number(gap.gap_to_leader).toFixed(3)+"s"):(gap.interval==null?"—":Number(gap.interval)===0?"LEADER":"+"+Number(gap.interval).toFixed(3)+"s");
+  const lapText=lap.lap_duration==null?"—":Number(lap.lap_duration).toFixed(3)+"s";
+  return '<tr><td>'+(pos.get(d.driver_number)||"—")+'</td><td><div class="driver-cell"><i class="team-stripe" style="--team:'+col(d.team_colour||palette[d.team_name])+'"></i>'+esc(d.name_acronym||"DRV")+'<span class="driver-code">'+esc(d.full_name)+'</span></div></td><td class="team-cell">'+esc(d.team_name)+'</td><td>'+esc(gapText)+'</td><td>'+esc(lapText)+'</td><td>'+esc(lap.lap_number||"—")+'</td></tr>';
+ }).join("")||'<tr><td colspan="6" class="empty-state">No driver data for this session.</td></tr>';
  // Driver profile cards are rendered by loadProfiles and are kept separate from live timing refreshes.
  $("teamCards").innerHTML=[...new Set(list.map(d=>d.team_name).filter(Boolean))].sort().map(t=>'<article class="team-card" style="--team:'+col(palette[t])+'"><i class="team-color"></i><div><strong>'+esc(t)+'</strong><span>2026 CONSTRUCTOR</span></div></article>').join("");
 }
@@ -70,18 +77,42 @@ async function loadStandings(year){
 }
 async function loadLive(){
  try{
-  let ss=await api("/sessions?session_key=latest");latestSession=ss[0]||null;
-  let now=Date.now(),start=Date.parse(latestSession?.date_start||0),end=Date.parse(latestSession?.date_end||0);
-  let [drivers,positions]=await Promise.all([api("/drivers?session_key=latest"),api("/position?session_key=latest").catch(()=>[])]);
-  let pos=latestBy(positions,"driver_number");
-  let live=!!latestSession&&now>=start&&now<=end&&pos.length>0;
-  $("statSession").textContent=latestSession?.session_name||"NO SESSION";$("statMeeting").textContent=latestSession?.meeting_name||"Waiting for session";$("statCircuit").textContent=latestSession?.circuit_short_name||latestSession?.location||"—";$("statStatus").textContent=live?"LIVE":(latestSession&&end<now?"COMPLETED":"SCHEDULED");
-  $("timingTag").classList.toggle("live-now",live);$("timingTag").innerHTML="<i></i> "+(live?"LIVE TIMING":"LATEST TIMING");
-  renderDrivers(drivers,pos.sort((a,b)=>a.position-b.position));
-  $("leaderboardFoot").textContent=live?"Live position feed. Refreshes every 15 seconds.":(pos.length?"Latest available session order. No live session is currently streaming.":"No public position feed available for this session.");
+  const now=Date.now();
+  let sessions=[];
+  try{sessions=await api("/sessions?year=2026")}catch(e){}
+  const active=sessions.filter(s=>now>=Date.parse(s.date_start||0)&&now<=Date.parse(s.date_end||0)).sort((a,b)=>Date.parse(b.date_start)-Date.parse(a.date_start));
+  if(active.length)latestSession=active[0];
+  else{
+   const latest=await api("/sessions?session_key=latest");
+   latestSession=latest[0]||sessions.sort((a,b)=>Date.parse(b.date_start||0)-Date.parse(a.date_start||0))[0]||null;
+  }
+  const key=latestSession?.session_key;
+  if(!key)throw Error("No session metadata available");
+  const [drivers,positions,intervals,laps]=await Promise.all([
+   api("/drivers?session_key="+key),
+   api("/position?session_key="+key).catch(()=>[]),
+   api("/intervals?session_key="+key).catch(()=>[]),
+   api("/laps?session_key="+key).catch(()=>[])
+  ]);
+  const pos=latestBy(positions,"driver_number");
+  const isWithin=now>=Date.parse(latestSession.date_start||0)&&now<=Date.parse(latestSession.date_end||0);
+  const fresh=pos.some(p=>now-Date.parse(p.date||0)<90000);
+  const live=!!(isWithin&&fresh&&pos.length);
+  $("statSession").textContent=latestSession.session_name||"NO SESSION";
+  $("statMeeting").textContent=latestSession.meeting_name||"Waiting for session";
+  $("statCircuit").textContent=latestSession.circuit_short_name||latestSession.location||"—";
+  $("statStatus").textContent=live?"LIVE":(Date.parse(latestSession.date_end||0)<now?"COMPLETED":"SCHEDULED");
+  $("timingTag").classList.toggle("live-now",live);
+  $("timingTag").innerHTML="<i></i> "+(live?"LIVE TIMING":"LATEST TIMING");
+  renderDrivers(drivers,pos.sort((a,b)=>a.position-b.position),intervals,laps);
+  $("leaderboardFoot").textContent=live?"Live positions, gaps and lap data · refreshes every 15 seconds.":(pos.length?"Latest available session order. Live timing is not currently streaming.":"No public position feed available for this session.");
   $("dataStatus").textContent=live?"LIVE SESSION DATA":(drivers.length?"OPENF1 · LATEST SESSION":"WAITING FOR TIMING FEED");
   $("updatedAt").textContent="UPDATED "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});
- }catch(e){$("dataStatus").textContent="TIMING FEED UNAVAILABLE";$("updatedAt").textContent="CHECK DATA SOURCE";$("leaderboardFoot").textContent="Live timing is not available from the public feed right now."}
+ }catch(e){
+  $("dataStatus").textContent="TIMING FEED UNAVAILABLE";
+  $("updatedAt").textContent="CHECK DATA SOURCE";
+  $("leaderboardFoot").textContent="Live timing is unavailable from the public feed right now. Try refresh.";
+ }
 }
 
 const currentGrid2026=[
@@ -200,17 +231,23 @@ async function showDriver(id,code){
 function toast(t){$("toast").textContent=t;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2200)}
 async function initHub(year){
  try{
-  let meetings=await api("/meetings?year="+year);
+  const meetings=(await api("/meetings?year="+year)).sort((a,b)=>Date.parse(a.date_start||0)-Date.parse(b.date_start||0));
   $("hubMeeting").innerHTML=meetings.map(m=>'<option value="'+m.meeting_key+'">'+esc(m.meeting_name+" · "+m.location)+'</option>').join("")||'<option value="">No events found</option>';
+  const now=Date.now();
+  const selected=meetings.find(m=>now>=Date.parse(m.date_start||0)&&now<=Date.parse(m.date_end||m.date_start||0))||meetings.find(m=>Date.parse(m.date_start||0)>=now)||meetings[meetings.length-1];
+  if(selected)$("hubMeeting").value=String(selected.meeting_key);
   $("hubMeeting").onchange=()=>loadHubSessions(year);
   await loadHubSessions(year);
  }catch(e){$("hubMeeting").innerHTML='<option value="">Event feed unavailable</option>'}
 }
 async function loadHubSessions(year){
- let key=$("hubMeeting").value;if(!key)return;
+ const key=$("hubMeeting").value;if(!key)return;
  try{
-  let sessions=await api("/sessions?meeting_key="+key);
-  $("hubSession").innerHTML=sessions.map(s=>'<option value="'+s.session_key+'">'+esc(s.session_name+" · "+dateFmt(s.date_start))+'</option>').join("");
+  const sessions=(await api("/sessions?meeting_key="+key)).sort((a,b)=>Date.parse(a.date_start||0)-Date.parse(b.date_start||0));
+  $("hubSession").innerHTML=sessions.map(s=>'<option value="'+s.session_key+'">'+esc(s.session_name+" · "+dateFmt(s.date_start))+'</option>').join("")||'<option value="">No session data</option>';
+  const now=Date.now();
+  const selected=sessions.find(s=>now>=Date.parse(s.date_start||0)&&now<=Date.parse(s.date_end||s.date_start||0))||sessions.find(s=>Date.parse(s.date_start||0)>=now)||sessions[sessions.length-1];
+  if(selected)$("hubSession").value=String(selected.session_key);
   $("hubSession").onchange=()=>loadHubSession();
   await loadHubSession();
  }catch(e){$("hubSession").innerHTML='<option value="">No session data</option>'}
@@ -326,4 +363,4 @@ $("closeCircuitDetail").addEventListener("click",()=>$("circuitDetailModal").clo
 $("menuToggle").addEventListener("click",()=>{const open=$("siteNav").classList.toggle("open");$("menuToggle").setAttribute("aria-expanded",String(open));$("menuToggle").textContent=open?"×":"☰"});
 $("siteNav").addEventListener("click",e=>{if(e.target.closest("a")){$("siteNav").classList.remove("open");$("menuToggle").setAttribute("aria-expanded","false");$("menuToggle").textContent="☰"}});
 $("refreshBtn").addEventListener("click",()=>{loadDashboard();toast("Refreshing F1 data feeds…")});
-loadDashboard();if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(loadLive,15000);setInterval(()=>loadStandings($("standingsYear").value),60000);
+loadDashboard();if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(loadLive,15000);setInterval(()=>{loadStandings($("standingsYear").value);const s=latestSession,now=Date.now();if(s&&now>=Date.parse(s.date_start||0)&&now<=Date.parse(s.date_end||0)&&$("hubSession").value===String(s.session_key))loadHubSession()},60000);
