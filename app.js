@@ -77,7 +77,7 @@ const currentGrid2026=[
 {code:"GAS",name:"Pierre Gasly",team:"Alpine",number:10,id:"gasly"},
 {code:"COL",name:"Franco Colapinto",team:"Alpine",number:43,id:"colapinto"},
 {code:"BEA",name:"Oliver Bearman",team:"Haas F1 Team",number:87,id:"bearman"},
-{code:"OCO",name:"Esteban Ocon",team:"Haas F1 Team",number:31,id:"ocon"},
+{code:"CAM",name:"Rafael Camara",team:"Haas F1 Team",number:51,id:"camara"},
 {code:"HUL",name:"Nico Hulkenberg",team:"Audi",number:27,id:"hulkenberg"},
 {code:"BOR",name:"Gabriel Bortoleto",team:"Audi",number:5,id:"bortoleto"},
 {code:"SAI",name:"Carlos Sainz",team:"Williams",number:55,id:"sainz"},
@@ -88,6 +88,13 @@ const currentGrid2026=[
 {code:"BOT",name:"Valtteri Bottas",team:"Cadillac",number:77,id:"bottas"}
 ];
 
+const official2026Portraits={"RUS":["mercedes","georus01"],"ANT":["mercedes","andant01"],"LEC":["ferrari","chalec01"],"HAM":["ferrari","lewham01"],"VER":["redbullracing","maxver01"],"HAD":["redbullracing","isahad01"],"NOR":["mclaren","lannor01"],"PIA":["mclaren","oscpia01"],"LAW":["racingbulls","lialaw01"],"LIN":["racingbulls","arvlin01"],"GAS":["alpine","piegas01"],"COL":["alpine","fracol01"],"BEA":["haas","olibea01"],"CAM":["haas","rafcam01"],"HUL":["audi","nichul01"],"BOR":["audi","gabbor01"],"SAI":["williams","carsai01"],"ALB":["williams","alealb01"],"ALO":["astonmartin","feralo01"],"STR":["astonmartin","lanstr01"],"PER":["cadillac","serper01"],"BOT":["cadillac","valbot01"]};
+function driverPortraitUrl(code){
+ const entry=official2026Portraits[String(code||"").toUpperCase()];
+ if(!entry)return "";
+ const [team,slug]=entry;
+ return "https://media.formula1.com/image/upload/c_fill,w_1920/q_auto/v1740000001/common/f1/2026/"+team+"/"+slug+"/2026"+team+slug+"right.webp";
+}
 async function getDriverPortrait(d){
  const code=String(d.code||"").toUpperCase();
  if(code){
@@ -106,44 +113,37 @@ async function getDriverPortrait(d){
  }catch(e){return ""}
 }
 
+
 function renderDriverCards(list,year){
+ const season=String(year);
  $("driverCount").textContent="/ "+list.length;
- $("driverGridNote").textContent=year==="2026"?"2026 FORMULA 1 GRID · 11 TEAMS":"HISTORICAL FORMULA 1 GRID · "+year;
+ $("driverGridNote").textContent=season==="2026"?"2026 FORMULA 1 GRID · 11 TEAMS":"HISTORICAL FORMULA 1 GRID · "+season;
  $("driverCards").innerHTML=list.map(d=>{
-  const photo=d.photo||"",name=d.name||[d.givenName,d.familyName].filter(Boolean).join(" "),team=d.team||"F1 DRIVER";
-  const initials=(d.code||name.split(" ").map(x=>x[0]).join("")).slice(0,3);
-  return '<article class="driver-card profile-driver" data-id="'+esc(d.id||d.driverId||"")+'" data-code="'+esc(d.code||"")+'" style="--team:'+col(d.teamColour||palette[team])+'">'+(photo?'<img class="driver-photo" loading="lazy" src="'+esc(photo)+'" alt="'+esc(name)+'"/>':'')+'<div class="driver-photo-fallback"'+(photo?' style="display:none"':'')+'>'+esc(initials)+'</div><i class="team-stripe"></i><span class="driver-no">#'+esc(d.number||d.permanentNumber||"—")+'</span><h3>'+esc(name)+'</h3><p>'+esc(team)+' · Driver profile</p><span class="profile-hint">BIO · CAREER · NATIONALITY ↗</span></article>';
+  const name=d.name||[d.givenName,d.familyName].filter(Boolean).join(" "),team=d.team||"F1 DRIVER";
+  const code=String(d.code||"").toUpperCase();
+  const photo=d.photo|| (season==="2026"?driverPortraitUrl(code):"");
+  const initials=(code||name.split(" ").map(x=>x[0]).join("")).slice(0,3);
+  return '<article class="driver-card profile-driver" data-id="'+esc(d.id||d.driverId||"")+'" data-code="'+esc(code)+'" style="--team:'+col(d.teamColour||palette[team])+'">'+(photo?'<img class="driver-photo" loading="lazy" decoding="async" src="'+esc(photo)+'" alt="'+esc(name)+' portrait"/>':'')+'<div class="driver-photo-fallback"'+(photo?' style="display:none"':'')+'>'+esc(initials)+'</div><i class="team-stripe"></i><span class="driver-no">#'+esc(d.number||d.permanentNumber||"—")+'</span><h3>'+esc(name)+'</h3><p>'+esc(team)+' · Driver profile</p><span class="profile-hint">BIO · CAREER · NATIONALITY ↗</span></article>';
  }).join("")||'<div class="empty-state card-empty">No driver records for this season.</div>';
  const cards=[...$("driverCards").querySelectorAll(".profile-driver")];
  cards.forEach(card=>{
   const img=card.querySelector(".driver-photo"),fallback=card.querySelector(".driver-photo-fallback");
   if(img)img.addEventListener("error",()=>{img.remove();if(fallback)fallback.style.display="grid"});
  });
- list.forEach(async d=>{
-  if(d.photo)return;
-  const card=cards.find(x=>x.dataset.code===(d.code||""));
-  if(!card)return;
-  const src=await getDriverPortrait(d);
-  if(src&&card.isConnected){
-   const img=document.createElement("img");img.className="driver-photo";img.loading="lazy";img.alt=d.name||"F1 driver";img.src=src;
-   img.addEventListener("error",()=>{img.remove();const f=card.querySelector(".driver-photo-fallback");if(f)f.style.display="grid"});
-   card.insertBefore(img,card.querySelector(".driver-photo-fallback"));
-   const f=card.querySelector(".driver-photo-fallback");if(f)f.style.display="none";
-  }
- });
 }
 async function loadProfiles(year){
  const season=String(year||"2026");
+ if(season==="2026"){
+  renderDriverCards(currentGrid2026.map(d=>({...d,teamColour:palette[d.team]})),season);
+  return;
+ }
+ $("driverCards").innerHTML='<div class="empty-state card-empty">Loading '+esc(season)+' driver lineup…</div>';
  try{
   const data=await jol("/"+season+"/drivers.json?limit=100");
   const archive=rows(data,"Drivers");
-  if(season==="2026"){
-   const list=currentGrid2026.map(d=>{const a=archive.find(x=>String(x.code||"").toUpperCase()===d.code)||{};return {...d,wikiTitle:a.url?decodeURIComponent(a.url.split("/").pop()):d.name.replace(/ /g,"_"),teamColour:palette[d.team],driverId:a.driverId||d.id};});
-   renderDriverCards(list,season);return;
-  }
   const list=archive.map(d=>({...d,name:[d.givenName,d.familyName].filter(Boolean).join(" "),team:"Season archive",number:d.permanentNumber,wikiTitle:d.url?decodeURIComponent(d.url.split("/").pop()):"",teamColour:"#778899"}));
   renderDriverCards(list,season);
- }catch(e){$("driverCards").innerHTML='<div class="empty-state card-empty">Driver profiles could not load for '+esc(season)+'.</div>'}
+ }catch(e){$("driverCards").innerHTML='<div class="empty-state card-empty">Could not load the '+esc(season)+' driver lineup. Please try again.</div>'}
 }
 
 async function showDriver(id,code){
@@ -265,9 +265,11 @@ $("f1QuickGrid").addEventListener("click",async e=>{
 
 const driverSeasonSelect=$("driverSeason");
 if(driverSeasonSelect){
+ driverSeasonSelect.replaceChildren();
  for(let y=2026;y>=1950;y--){const o=document.createElement("option");o.value=String(y);o.textContent=String(y);driverSeasonSelect.appendChild(o)}
  driverSeasonSelect.value="2026";
- driverSeasonSelect.addEventListener("change",e=>loadProfiles(e.target.value));
+ driverSeasonSelect.addEventListener("change",()=>loadProfiles(driverSeasonSelect.value));
+ driverSeasonSelect.addEventListener("input",()=>loadProfiles(driverSeasonSelect.value));
 }
 $("standingsYear").addEventListener("change",e=>loadStandings(e.target.value));
 $("hubYear").addEventListener("change",e=>initHub(e.target.value));
