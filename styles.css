@@ -186,3 +186,66 @@ main{width:100%;max-width:1184px;box-sizing:border-box}
 
 .driver-card .driver-photo{width:calc(100% + 28px);height:230px;max-height:230px;object-fit:cover;object-position:50% 18%;image-rendering:auto;background:#171d27}
 @media(max-width:600px){.driver-card .driver-photo{width:calc(100% + 20px);height:175px;max-height:175px;object-fit:cover;object-position:50% 18%}}
+
+
+/* APEX responsive rebuild: full-width layouts on phones, tablets and desktop */
+html,body{width:100%;min-width:0;max-width:100%;overflow-x:clip}
+.topbar{width:100%;max-width:1440px;min-width:0}
+main{display:block;width:100%;max-width:1440px;margin:0 auto;padding-left:clamp(16px,3vw,42px);padding-right:clamp(16px,3vw,42px)}
+.hero,.f1-home,.stats-grid,.content-grid,.section-heading,.racehub-controls,.racehub-details,.drivers-grid,.compare-panel,.results-controls,.teams-grid,.circuits-grid,.calendar-list,.standings-grid,.news-grid,.fan-zone-grid{min-width:0;width:100%}
+.hero{grid-template-columns:minmax(0,1.1fr) minmax(260px,.9fr);gap:clamp(20px,4vw,64px)}
+.hero-copy,.hero-art{min-width:0}
+.f1-home{padding:clamp(16px,2.5vw,28px)}
+.f1-feature{min-width:0}
+.f1-quick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.drivers-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.driver-card{min-width:0}
+.driver-card .driver-photo{width:calc(100% + 28px);height:300px;max-height:none;object-fit:contain;object-position:center bottom;margin:0 -14px 12px;background:linear-gradient(180deg,#151b25,#0b0e14)}
+.driver-card .driver-photo-fallback{width:calc(100% + 28px);height:300px;margin:0 -14px 12px}
+.driver-card .team-stripe{top:300px}
+.driver-card .driver-no{top:312px}
+.fan-zone-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.fan-zone-card{display:flex;flex-direction:column;min-width:0;min-height:230px;padding:20px;background:linear-gradient(145deg,#171e29,#10141c);border:1px solid var(--line);color:var(--text);text-decoration:none;transition:transform .2s,border-color .2s}
+.fan-zone-card:hover{transform:translateY(-3px);border-color:var(--red)}
+.fan-zone-icon{display:grid;place-items:center;width:40px;height:40px;margin-bottom:17px;background:rgba(237,28,36,.14);color:#ff666d;font:800 20px var(--display)}
+.fan-zone-card small{color:#ff626a;font-size:8px;letter-spacing:1.5px;font-weight:800}
+.fan-zone-card strong{font:800 27px var(--display);margin:5px 0}
+.fan-zone-card p{font-size:11px;line-height:1.7;color:#9da7b5;margin:0 0 18px}
+.fan-zone-card b{font-size:9px;letter-spacing:1px;color:#fff;margin-top:auto}
+.latest-grid .news-card{min-width:0}
+.table-wrap{max-width:100%;overflow-x:auto}
+button,a,select{touch-action:manipulation}
+img{max-width:100%}
+@media(min-width:1200px){.topbar{padding-left:42px;padding-right:42px}.hero{min-height:470px}h1{font-size:clamp(82px,8vw,126px)}}
+@media(max-width:900px){main{padding-left:20px;padding-right:20px}.drivers-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.fan-zone-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:1fr  .8fr}.nav{gap:12px}}
+@media(max-width:700px){
+ main{padding-left:14px;padding-right:14px}
+ .topbar{padding-left:14px;padding-right:14px}
+ .hero{display:block;min-height:360px}
+ .hero-copy{position:relative;z-index:1;max-width:100%;padding:48px 0 34px}
+ .hero-art{position:absolute;inset:24px -20px 0 28%;height:auto;opacity:.28;pointer-events:none}
+ .f1-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .drivers-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .driver-card{min-height:330px;padding:0 10px 12px}
+ .driver-card .driver-photo,.driver-card .driver-photo-fallback{width:calc(100% + 20px);height:245px;max-height:none;margin:0 -10px 11px;object-fit:contain;object-position:center bottom}
+ .driver-card .team-stripe{top:245px}
+ .driver-card .driver-no{top:257px;right:8px}
+ .fan-zone-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .fan-zone-card{padding:14px;min-height:220px}
+ .fan-zone-card strong{font-size:23px}
+ .section-heading{gap:10px}
+ .driver-heading{align-items:center}
+ .footer{gap:12px}
+}
+@media(max-width:420px){
+ main{padding-left:12px;padding-right:12px}
+ .f1-quick-grid,.fan-zone-grid{grid-template-columns:1fr}
+ .drivers-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .driver-card .driver-photo,.driver-card .driver-photo-fallback{height:205px}
+ .driver-card .team-stripe{top:205px}
+ .driver-card .driver-no{top:217px}
+ .driver-card{min-height:290px}
+ .f1-home-head{flex-wrap:wrap}
+ .f1-home-badge{white-space:normal}
+}
+@media(min-width:701px) and (max-width:1050px){.topbar{height:auto;min-height:74px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px;gap:12px}.nav{order:3;width:100%;justify-content:center;flex-wrap:wrap}.hero{grid-template-columns:1fr .7fr}}
