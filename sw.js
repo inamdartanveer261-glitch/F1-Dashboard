@@ -1,5 +1,5 @@
-const CACHE="apex-shell-v6";
-const SHELL=["./","./index.html","./styles.css?v=20261205-apex6","./app.js?v=20261205-apex6","./circuits3d.js?v=20261205-apex6","./assistant.js?v=20261205-apex6","./manifest.webmanifest","./apex-icon.svg"];
+const CACHE="apex-shell-v7";
+const SHELL=["./","./index.html","./styles.css?v=20261205-apex7","./app.js?v=20261205-apex7","./circuits3d.js?v=20261205-apex7","./assistant.js?v=20261205-apex7","./manifest.webmanifest","./apex-icon.svg"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL.map(url=>new Request(url,{cache:"reload"})))).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",event=>{
