@@ -354,3 +354,18 @@ img{max-width:100%}
 #leaderboard td:nth-child(4){color:#ff747b}
 #leaderboard td:nth-child(6){color:#aab4c2}
 @media(max-width:700px){#leaderboard{font-size:10px}#leaderboard th,#leaderboard td{padding:10px 8px}#leaderboard .driver-code{display:block;font-size:8px}}
+
+/* APEX telemetry lab */
+.telemetry-panel{margin-top:16px;padding:clamp(16px,2.5vw,24px)}
+.telemetry-note{margin:6px 0 0;color:var(--muted);font-size:11px;line-height:1.6}
+.telemetry-controls{display:flex;align-items:end;gap:10px;margin:16px 0}
+.telemetry-controls label{display:grid;gap:7px;flex:1;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:1px}
+.telemetry-controls select{min-height:42px;padding:0 12px;background:#0b1018;border:1px solid #343d4c;color:#fff}
+.telemetry-metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.telemetry-metric{padding:12px;background:#0b1018;border:1px solid var(--line);min-width:0}
+.telemetry-metric span{display:block;color:var(--muted);font-size:8px;font-weight:800;letter-spacing:1px}
+.telemetry-metric strong{display:block;margin-top:7px;font:700 19px var(--display);overflow-wrap:anywhere}
+.telemetry-chart-wrap{margin-top:12px;padding:10px;background:#0b1018;border:1px solid var(--line)}
+#telemetryChart{display:block;width:100%;height:180px}
+.telemetry-foot{margin:10px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
+@media(max-width:700px){.telemetry-controls{align-items:stretch;flex-direction:column}.telemetry-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.telemetry-metric strong{font-size:16px}}
