@@ -16,7 +16,9 @@ A dark, motorsport-inspired Formula 1 fan dashboard for exploring the driver gri
 - **Race weekend explorer** — choose a season, Grand Prix and session; view session classification, weather observations and race-control messages when the feed contains them.
 - **Strategy & lap analysis** — explore tyre stints, pit-stop records, fastest laps and sector times when session data is available.
 - **Results archive** — browse race, qualifying and sprint classifications across seasons from 2018 onward (subject to API coverage).
-- **Circuit guide** — circuit names, locations, countries and coordinates by season.
+- **Circuit guide** — circuit names, locations, countries, coordinates and interactive OpenStreetMap location views.
+- **Driver comparison** — compare historical race starts, wins, podiums, career points, poles, fastest laps and season titles.
+- **F1 newsroom** — quick links to Formula1.com, FIA and BBC Sport coverage.
 - **Constructor overview** — teams represented with their identity colours.
 - **Race calendar** — season schedule and event locations from OpenF1.
 - **Responsive layout** — designed for mobile, tablet and desktop.
