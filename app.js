@@ -98,21 +98,27 @@ function driverPortraitUrl(code){
 async function getDriverPortrait(d){
  const code=String(d.code||"").toUpperCase();
  if(code){
-  try{
-   const probe=await fetch("https://api.t1f1.com/api/static/media/drivers/"+encodeURIComponent(code),{method:"HEAD"});
-   if(probe.ok)return "https://api.t1f1.com/api/static/media/drivers/"+encodeURIComponent(code);
-  }catch(e){}
+  const url="https://api.t1f1.com/api/static/media/drivers/"+encodeURIComponent(code);
+  try{const probe=await fetch(url,{method:"HEAD"});if(probe.ok)return url}catch(e){}
  }
  const title=d.wikiTitle||(d.name||"").replace(/ /g,"_");
  if(!title)return "";
+ const cacheKey="apex-driver-photo:"+title;
  try{
-  const r=await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(title));
+  const cached=localStorage.getItem(cacheKey);
+  if(cached)return cached;
+ }catch(e){}
+ try{
+  const apiUrl="https://en.wikipedia.org/w/api.php?action=query&format=json&prop=pageimages&piprop=original%7Cthumbnail&pithumbsize=1800&titles="+encodeURIComponent(title)+"&redirects=1&origin=*";
+  const r=await fetch(apiUrl);
   if(!r.ok)return "";
   const data=await r.json();
-  return data.originalimage?.source||data.thumbnail?.source||"";
+  const page=Object.values(data.query?.pages||{})[0];
+  const src=page?.original?.source||page?.thumbnail?.source||"";
+  if(src){try{localStorage.setItem(cacheKey,src)}catch(e){}}
+  return src;
  }catch(e){return ""}
 }
-
 
 function renderDriverCards(list,year){
  const season=String(year);
@@ -130,6 +136,20 @@ function renderDriverCards(list,year){
   const img=card.querySelector(".driver-photo"),fallback=card.querySelector(".driver-photo-fallback");
   if(img)img.addEventListener("error",()=>{img.remove();if(fallback)fallback.style.display="grid"});
  });
+ if(season!=="2026"){
+  list.forEach(async d=>{
+   const card=cards.find(x=>x.dataset.id===String(d.driverId||d.id||""));
+   if(!card||card.querySelector(".driver-photo"))return;
+   const src=await getDriverPortrait(d);
+   if(!src||!card.isConnected)return;
+   const img=document.createElement("img");
+   img.className="driver-photo";img.loading="lazy";img.decoding="async";
+   img.alt=(d.name||"F1 driver")+" portrait";img.src=src;
+   img.addEventListener("error",()=>{img.remove();const f=card.querySelector(".driver-photo-fallback");if(f)f.style.display="grid"});
+   card.insertBefore(img,card.querySelector(".driver-photo-fallback"));
+   const f=card.querySelector(".driver-photo-fallback");if(f)f.style.display="none";
+  });
+ }
 }
 async function loadProfiles(year){
  const season=String(year||"2026");
