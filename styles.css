@@ -48,3 +48,27 @@
 .profile-bio{color:#aeb6c1;font-size:12px;line-height:1.7;margin-top:18px}
 @media(max-width:850px){.racehub-grid{grid-template-columns:1fr}.circuits-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:600px){.racehub-controls,.results-controls{align-items:stretch}.racehub-controls label,.results-controls label{min-width:100%}.weather-grid{grid-template-columns:repeat(2,1fr)}.circuits-grid{grid-template-columns:1fr 1fr}.profile-head{align-items:flex-start}.profile-head img{width:84px;height:84px}.profile-head h2{font-size:26px}}
+
+/* Fan features: head-to-head, maps and newsroom */
+.compare-panel{padding:18px}
+.compare-controls{display:flex;align-items:end;gap:14px;flex-wrap:wrap}
+.compare-controls label{display:flex;flex:1;min-width:160px;flex-direction:column;gap:8px;color:#8d97a5;font-size:9px;letter-spacing:1.2px;font-weight:700}
+.compare-controls select{width:100%;background:#151b25;color:#f4f5f7;border:1px solid #343b48;padding:12px;min-height:42px;font:600 12px var(--font)}
+.versus{font-family:var(--display);font-size:25px;font-weight:900;color:var(--red);padding:0 4px 8px}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.compare-driver{background:#171e29;border:1px solid var(--line);padding:18px}
+.compare-driver h3{font-family:var(--display);font-size:26px;margin:0 0 12px}
+.compare-driver p{font-size:10px;color:#8f99a8;margin:0 0 12px}
+.compare-stat{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:11px;color:#9aa4b2}
+.compare-stat strong{color:#fff;font-family:var(--display);font-size:17px}
+.news-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.news-card{display:flex;flex-direction:column;gap:12px;min-height:180px;padding:20px;background:linear-gradient(145deg,#171d27,#10141b);border:1px solid var(--line);color:#f3f5f7;text-decoration:none;transition:transform .2s,border-color .2s}
+.news-card:hover{transform:translateY(-3px);border-color:#596273}
+.news-card>span{font-size:8px;letter-spacing:1.4px;color:var(--red2);font-weight:700}
+.news-card strong{font-family:var(--display);font-size:25px;text-transform:uppercase}
+.news-card p{font-size:11px;line-height:1.6;color:#9aa4b2;margin:0;flex:1}
+.news-card b{font-size:8px;letter-spacing:1px;color:#dce1e8}
+.circuit-map-btn{margin-top:12px;border:1px solid #465164;background:#171e29;color:#dce1e8;padding:8px 10px;font:700 8px var(--font);letter-spacing:1px;cursor:pointer}
+#mapModal{width:min(760px,calc(100% - 24px))}
+#mapModal iframe{width:100%;height:min(60vh,430px);border:0;margin-top:14px;background:#171e29}
+@media(max-width:700px){.compare-grid,.news-grid{grid-template-columns:1fr}.compare-controls{align-items:stretch}.compare-controls label{min-width:100%}.versus{text-align:center;padding:0}}
