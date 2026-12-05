@@ -93,3 +93,33 @@
 .racehub-details .racehub-grid,.racehub-details .detail-panel{margin-top:12px}
 .racehub-details .racehub-grid:last-child{margin-bottom:12px}
 @media(max-width:600px){.racehub-details>summary{font-size:15px;padding:13px}.racehub-details>summary span{max-width:48%;line-height:1.5}}
+
+/* FanCode-inspired F1 discovery hub — original APEX styling */
+.f1-home{margin:28px 0 12px;padding:20px;background:#0e131b;border:1px solid var(--line)}
+.f1-home-head{display:flex;align-items:end;justify-content:space-between;margin-bottom:16px}
+.f1-home-head h2{font-size:30px}
+.f1-home-badge,.rail-heading>span{font-size:8px;letter-spacing:1.2px;color:#a4adba;border:1px solid #343e4c;padding:7px 9px}
+.f1-feature{min-height:175px;padding:24px;display:flex;justify-content:space-between;align-items:end;gap:20px;background:radial-gradient(ellipse at 78% 45%,rgba(237,28,36,.34),transparent 38%),linear-gradient(115deg,#242d3b,#111720 62%,#35151b);border:1px solid #3a4656;position:relative;overflow:hidden}
+.f1-feature:after{content:"F1";position:absolute;right:10%;top:-45px;font:900 190px var(--display);font-style:italic;color:rgba(255,255,255,.055);pointer-events:none}
+.f1-feature>div,.feature-action{position:relative;z-index:1}
+.feature-label{font-size:9px;letter-spacing:1.7px;color:#ff777c;font-weight:800}
+.f1-feature h3{font:800 clamp(28px,5vw,46px)/1 var(--display);text-transform:uppercase;margin:10px 0 7px}
+.f1-feature p{font-size:11px;color:#b1bac6;margin:0}
+.feature-action,.rail-button{display:inline-block;padding:12px 15px;background:var(--red);color:white;text-decoration:none;font-size:9px;font-weight:800;letter-spacing:1px;white-space:nowrap}
+.f1-quick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.f1-event-card{padding:15px;background:#151b25;border:1px solid var(--line);min-width:0}
+.f1-event-card .event-meta{font-size:8px;letter-spacing:1.1px;color:#ff666d;font-weight:800}
+.f1-event-card h4{font:700 21px var(--display);text-transform:uppercase;margin:7px 0 3px}
+.f1-event-card p{font-size:10px;color:#929dab;margin:0 0 10px}
+.f1-event-card button{background:transparent;border:1px solid #465264;color:#e7ebf1;padding:8px 10px;font:700 8px var(--font);letter-spacing:1px;cursor:pointer}
+.f1-event-card button:hover{border-color:var(--red);background:rgba(237,28,36,.12)}
+.f1-content-rails{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.f1-rail{padding:17px;background:#151b25;border:1px solid var(--line)}
+.rail-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.rail-heading h3{font:700 22px var(--display);margin:0}
+.video-link{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);text-decoration:none;color:#f3f4f6}
+.video-link>b{width:34px;height:34px;display:grid;place-items:center;background:#30202a;color:#ff7379;border-radius:50%;font-size:12px}
+.video-link span{flex:1;min-width:0}.video-link strong,.video-link small{display:block}.video-link strong{font-size:11px}.video-link small{font-size:9px;color:#8d98a7;margin-top:3px}.video-link>i{color:var(--red);font-style:normal}
+.rail-copy{font-size:11px;line-height:1.7;color:#a0aab8;margin:6px 0 16px}
+@media(max-width:700px){.f1-home{padding:13px;margin-top:20px}.f1-home-head{align-items:start;gap:10px}.f1-home-head h2{font-size:25px}.f1-home-badge{font-size:7px}.f1-feature{min-height:160px;padding:17px;align-items:start;flex-direction:column}.f1-feature:after{font-size:140px;right:2%;top:0}.feature-action{margin-top:8px}.f1-quick-grid{grid-template-columns:1fr 1fr}.f1-content-rails{grid-template-columns:1fr}}
+@media(max-width:390px){.f1-quick-grid{grid-template-columns:1fr}}
