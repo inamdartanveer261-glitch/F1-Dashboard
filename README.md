@@ -10,10 +10,11 @@ A dark, motorsport-inspired Formula 1 fan dashboard for exploring the driver gri
 ## ✨ Features
 
 - **Race control overview** — latest available session, meeting and circuit information.
-- **Driver leaderboard** — displays the latest available positions when timing data exists.
+- **Live timing panel** — reads the latest OpenF1 session, positions and intervals; refreshes every 15 seconds and labels the feed LIVE only while the session is actually in progress.
+- **Championship standings** — season selector for 2026 and 2025 driver and constructor points.
 - **Driver grid** — driver cards with team colours and numbers.
 - **Constructor overview** — teams represented with their identity colours.
-- **Race calendar** — 2026 event schedule with dates and locations.
+- **Race calendar** — season schedule and event locations from OpenF1.
 - **Responsive layout** — designed for mobile, tablet and desktop.
 - **Graceful fallback** — sample data keeps the interface usable if the API is unavailable.
 - **One-click refresh** — reload the latest available data.
@@ -23,7 +24,8 @@ A dark, motorsport-inspired Formula 1 fan dashboard for exploring the driver gri
 - HTML5
 - CSS3
 - Vanilla JavaScript
-- [OpenF1 API](https://openf1.org/) for publicly available Formula 1 timing and session data
+- [OpenF1 API](https://openf1.org/) for publicly available live/recent timing, sessions and 2026 championship data
+- [Jolpica F1 API](https://api.jolpi.ca/ergast/f1/) for historical season standings
 - Google Fonts: Barlow Condensed and DM Sans
 
 ## 🚀 Run locally
@@ -45,14 +47,13 @@ You can also open `index.html` directly in a modern browser. A local server is r
 
 ## 📡 Data notes
 
-APEX requests data from the public OpenF1 API. The availability and freshness of timing data depend on the source and whether a session has taken place. Outside active sessions, the leaderboard may show the latest available order or fallback sample data. The dashboard does not claim to provide guaranteed live timing.
+APEX fetches session timing and championship data from OpenF1, and season standings from Jolpica where needed. The live badge appears only while the latest session's scheduled time window is active and the timing feed is reachable. Outside a live session, the page clearly labels positions as the latest available timing. Public APIs can be delayed, rate-limited or temporarily unavailable; no third-party fan dashboard can guarantee broadcast-grade live timing. Points update when the data provider publishes the relevant race-session standings.
 
 ## 🗺️ Roadmap
 
-- [ ] Add driver championship standings
-- [ ] Add constructor championship standings
-- [ ] Add circuit maps and track details
-- [ ] Add historical race results and season selector
+- [x] Driver championship standings (2026 OpenF1 race-session feed; Jolpica fallback)
+- [x] Constructor championship standings (2026 OpenF1 race-session feed; Jolpica fallback)
+- [x] Historical season selector for 2025 and 2026
 - [ ] Add driver comparison charts
 - [ ] Add installable PWA support
 
