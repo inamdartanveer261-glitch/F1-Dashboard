@@ -86,7 +86,7 @@ async function loadHubSession(){
  let key=$("hubSession").value;if(!key)return;
  $("sessionSource").textContent="LOADING SESSION FEED";
  try{
-  let [results,weather,control]=await Promise.all([api("/session_result?session_key="+key),api("/weather?session_key="+key).catch(()=>[]),api("/race_control?session_key="+key).catch(()=>[])]);
+  let [results,weather,control,stints,pits,laps,drivers]=await Promise.all([api("/session_result?session_key="+key),api("/weather?session_key="+key).catch(()=>[]),api("/race_control?session_key="+key).catch(()=>[]),api("/stints?session_key="+key).catch(()=>[]),api("/pit?session_key="+key).catch(()=>[]),api("/laps?session_key="+key).catch(()=>[]),api("/drivers?session_key="+key).catch(()=>[])]);
   $("sessionResults").innerHTML=results.map(r=>'<tr><td>'+esc(r.position)+'</td><td><div class="driver-cell">'+esc(r.driver_number)+'</div></td><td>'+esc(r.team_name)+'</td><td>'+esc(r.duration||r.status||"—")+'</td><td>—</td></tr>').join("")||'<tr><td colspan="5" class="empty-state">No classification has been published for this session yet.</td></tr>';
   $("sessionSource").textContent="OPENF1 · SESSION "+key;
   let w=weather[weather.length-1]||{};
@@ -94,6 +94,14 @@ async function loadHubSession(){
   $("weatherGrid").innerHTML=items.map(x=>'<div class="weather-item"><span>'+x[0]+'</span><strong>'+esc(x[1])+'</strong></div>').join("");$("weatherSource").textContent=weather.length?"OPENF1 WEATHER":"NO WEATHER DATA";
   $("controlFeed").innerHTML=control.slice(-35).reverse().map(x=>'<div class="control-row"><time>'+esc((x.date||"").slice(11,19)||"—")+'</time><p><b>'+esc(x.flag||x.category||"RACE CONTROL")+'</b> · '+esc(x.message)+'</p></div>').join("")||'<div class="empty-state">No race-control messages recorded for this session.</div>';
   $("controlSource").textContent=control.length?control.length+" MESSAGES":"NO MESSAGES";
+  let driverName=new Map(drivers.map(d=>[d.driver_number,d.name_acronym||d.full_name||("CAR "+d.driver_number)]));
+  $("stintTable").innerHTML=stints.slice().sort((a,b)=>(a.driver_number-b.driver_number)||(a.stint_number-b.stint_number)).map(x=>'<tr><td>'+esc(driverName.get(x.driver_number)||x.driver_number)+'</td><td>'+esc(x.compound)+'</td><td>'+esc(x.lap_start)+'–'+esc(x.lap_end)+'</td><td>'+esc(x.tyre_age_at_start)+'</td></tr>').join("")||'<tr><td colspan="4" class="empty-state">No tyre stint data published.</td></tr>';
+  $("stintSource").textContent=stints.length?stints.length+" STINTS":"NO STINT DATA";
+  $("pitTable").innerHTML=pits.slice().sort((a,b)=>a.lap_number-b.lap_number).map(x=>'<tr><td>'+esc(driverName.get(x.driver_number)||x.driver_number)+'</td><td>'+esc(x.lap_number)+'</td><td>'+esc(x.pit_duration==null?"—":x.pit_duration+"s")+'</td><td>'+esc((x.date||"").slice(11,19)||"—")+'</td></tr>').join("")||'<tr><td colspan="4" class="empty-state">No pit-stop records for this session.</td></tr>';
+  $("pitSource").textContent=pits.length?pits.length+" STOPS":"NO PIT STOPS";
+  let fastest=laps.filter(x=>x.lap_duration).sort((a,b)=>a.lap_duration-b.lap_duration).slice(0,25);
+  $("lapTable").innerHTML=fastest.map(x=>'<tr><td>'+esc(driverName.get(x.driver_number)||x.driver_number)+'</td><td>'+esc(x.lap_number)+'</td><td><strong>'+esc(Number(x.lap_duration).toFixed(3))+'s</strong></td><td>'+esc(x.duration_sector_1==null?"—":Number(x.duration_sector_1).toFixed(3))+'</td><td>'+esc(x.duration_sector_2==null?"—":Number(x.duration_sector_2).toFixed(3))+'</td><td>'+esc(x.duration_sector_3==null?"—":Number(x.duration_sector_3).toFixed(3))+'</td></tr>').join("")||'<tr><td colspan="6" class="empty-state">Lap timing is not available for this session.</td></tr>';
+  $("lapSource").textContent=fastest.length?"TOP "+fastest.length+" LAPS":"NO LAP DATA";
  }catch(e){$("sessionResults").innerHTML='<tr><td colspan="5" class="empty-state">Session data unavailable. Try another session.</td></tr>';$("sessionSource").textContent="FEED UNAVAILABLE"}
 }
 async function initResults(year){
