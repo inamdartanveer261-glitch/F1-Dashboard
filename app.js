@@ -45,6 +45,7 @@ function renderCalendar(list){
  renderF1Home(sorted);
  $("calendarList").innerHTML=sorted.map((r,i)=>'<div class="calendar-row"><span class="calendar-round">'+String(i+1).padStart(2,"0")+'</span><strong class="calendar-event">'+esc(r.meeting_name||"Grand Prix")+'</strong><span class="calendar-country">'+esc(r.location||r.country_name||"")+'</span><span class="calendar-date">'+dateFmt(r.date_start)+'</span></div>').join("")||'<div class="empty-state">No calendar events returned.</div>';
  let now=Date.now(),next=sorted.find(r=>new Date(r.date_end||r.date_start).getTime()>=now)||sorted[sorted.length-1];
+ if(next&&window.apexSetNextGrandPrix)window.apexSetNextGrandPrix(next.meeting_name||"NEXT GRAND PRIX",next.date_start);
  if(next){$("nextRaceName").textContent=next.meeting_name||"Grand Prix";$("nextRaceLocation").textContent=[next.location,next.country_name].filter(Boolean).join(" · ");$("nextRaceDate").textContent=dateFmt(next.date_start);$("nextRound").textContent="ROUND "+String(sorted.indexOf(next)+1).padStart(2,"0")}
 }
 function paintDriverStandings(a){$("driverStandings").innerHTML=a.map(r=>{let d=r.Driver||{},c=r.Constructors?.[0]||{};return '<tr><td>'+esc(r.position)+'</td><td><div class="driver-cell"><i class="team-stripe" style="--team:'+col(palette[c.name])+'"></i>'+esc((d.givenName||"")+" "+(d.familyName||""))+'<span class="driver-code">'+esc(d.code)+'</span></div></td><td class="team-cell">'+esc(c.name)+'</td><td><strong>'+esc(r.points)+'</strong></td></tr>'}).join("")||'<tr><td colspan="4" class="empty-state">Standings unavailable.</td></tr>'}
@@ -129,7 +130,7 @@ const currentGrid2026=[
 {code:"GAS",name:"Pierre Gasly",team:"Alpine",number:10,id:"gasly"},
 {code:"COL",name:"Franco Colapinto",team:"Alpine",number:43,id:"colapinto"},
 {code:"BEA",name:"Oliver Bearman",team:"Haas F1 Team",number:87,id:"bearman"},
-{code:"CAM",name:"Rafael Camara",team:"Haas F1 Team",number:51,id:"camara"},
+{code:"OCO",name:"Esteban Ocon",team:"Haas F1 Team",number:31,id:"ocon"},
 {code:"HUL",name:"Nico Hulkenberg",team:"Audi",number:27,id:"hulkenberg"},
 {code:"BOR",name:"Gabriel Bortoleto",team:"Audi",number:5,id:"bortoleto"},
 {code:"SAI",name:"Carlos Sainz",team:"Williams",number:55,id:"sainz"},
@@ -140,7 +141,7 @@ const currentGrid2026=[
 {code:"BOT",name:"Valtteri Bottas",team:"Cadillac",number:77,id:"bottas"}
 ];
 
-const official2026Portraits={"RUS":["mercedes","georus01"],"ANT":["mercedes","andant01"],"LEC":["ferrari","chalec01"],"HAM":["ferrari","lewham01"],"VER":["redbullracing","maxver01"],"HAD":["redbullracing","isahad01"],"NOR":["mclaren","lannor01"],"PIA":["mclaren","oscpia01"],"LAW":["racingbulls","lialaw01"],"LIN":["racingbulls","arvlin01"],"GAS":["alpine","piegas01"],"COL":["alpine","fracol01"],"BEA":["haas","olibea01"],"CAM":["haas","rafcam01"],"HUL":["audi","nichul01"],"BOR":["audi","gabbor01"],"SAI":["williams","carsai01"],"ALB":["williams","alealb01"],"ALO":["astonmartin","feralo01"],"STR":["astonmartin","lanstr01"],"PER":["cadillac","serper01"],"BOT":["cadillac","valbot01"]};
+const official2026Portraits={"RUS":["mercedes","georus01"],"ANT":["mercedes","andant01"],"LEC":["ferrari","chalec01"],"HAM":["ferrari","lewham01"],"VER":["redbullracing","maxver01"],"HAD":["redbullracing","isahad01"],"NOR":["mclaren","lannor01"],"PIA":["mclaren","oscpia01"],"LAW":["racingbulls","lialaw01"],"LIN":["racingbulls","arvlin01"],"GAS":["alpine","piegas01"],"COL":["alpine","fracol01"],"BEA":["haas","olibea01"],"OCO":["haas","estoco01"],"HUL":["audi","nichul01"],"BOR":["audi","gabbor01"],"SAI":["williams","carsai01"],"ALB":["williams","alealb01"],"ALO":["astonmartin","feralo01"],"STR":["astonmartin","lanstr01"],"PER":["cadillac","serper01"],"BOT":["cadillac","valbot01"]};
 function driverPortraitUrl(code){
  const entry=official2026Portraits[String(code||"").toUpperCase()];
  if(!entry)return "";
@@ -320,19 +321,51 @@ async function loadTelemetry(){
 }
 
 async function initResults(year){
+ const box=$("resultRound");
+ box.innerHTML='<option value="">Loading race calendar…</option>';
  try{
-  let data=await jol("/"+year+"/races.json?limit=100"),races=rows(data,"Races");
-  $("resultRound").innerHTML=races.map(r=>'<option value="'+r.round+'">ROUND '+r.round+" · "+esc(r.raceName)+'</option>').join("")||'<option value="">No races found</option>';
- }catch(e){$("resultRound").innerHTML='<option value="">Schedule unavailable</option>'}
+  const data=await jol("/"+year+"/races.json?limit=100"),races=rows(data,"Races");
+  if(!races.length)throw Error("No races in calendar");
+  box.innerHTML=races.map(r=>'<option value="'+esc(r.round)+'" data-date="'+esc(r.date||"")+'">ROUND '+esc(r.round)+" · "+esc(r.raceName)+'</option>').join("");
+  const now=new Date();
+  const completed=races.filter(r=>r.date&&new Date(r.date+"T23:59:59Z")<now);
+  if(completed.length)box.value=String(completed[completed.length-1].round);
+  await loadArchiveResults();
+ }catch(e){
+  box.innerHTML='<option value="">Schedule unavailable</option>';
+  $("archiveResults").innerHTML='<tr><td colspan="5" class="empty-state">Could not load the race calendar. Check your connection and try again.</td></tr>';
+ }
 }
 async function loadArchiveResults(){
- let y=$("resultsYear").value,round=$("resultRound").value,type=$("resultType").value;if(!round)return;
- $("archiveResults").innerHTML='<tr><td colspan="5" class="empty-state">Loading official classification…</td></tr>';
+ const y=$("resultsYear").value,round=$("resultRound").value,type=$("resultType").value;
+ if(!round){$("archiveResults").innerHTML='<tr><td colspan="5" class="empty-state">Choose a completed Grand Prix to see its classification.</td></tr>';return}
+ $("archiveResults").innerHTML='<tr><td colspan="5" class="empty-state">Fetching '+esc(type)+' classification…</td></tr>';
+ const key=type==="qualifying"?"QualifyingResults":type==="sprint"?"SprintResults":"Results";
+ let list=[],eventName="";
  try{
-  let path="/"+y+"/"+round+"/"+type+".json?limit=100",data=await jol(path),key=type==="qualifying"?"QualifyingResults":type==="sprint"?"SprintResults":"Results";
-  let races=rows(data,"Races"),list=races[0]?.[key]||[];
-  $("archiveResults").innerHTML=list.map(r=>'<tr><td>'+esc(r.position)+'</td><td><div class="driver-cell">'+esc(r.Driver?.givenName+" "+r.Driver?.familyName)+'</div></td><td class="team-cell">'+esc(r.Constructor?.name)+'</td><td>'+esc(r.Time?.time||r.status||r.Q3||r.Q2||r.Q1||"—")+'</td><td><strong>'+esc(r.points)+'</strong></td></tr>').join("")||'<tr><td colspan="5" class="empty-state">No classification is available for this round/session.</td></tr>';
- }catch(e){$("archiveResults").innerHTML='<tr><td colspan="5" class="empty-state">Results feed unavailable for this selection.</td></tr>'}
+  const data=await jol("/"+y+"/"+round+"/"+type+".json?limit=100");
+  const races=rows(data,"Races");list=races[0]?.[key]||[];eventName=races[0]?.raceName||"";
+ }catch(e){console.warn("Jolpica archive fallback:",e)}
+ if(!list.length&&Number(y)>=2023){
+  try{
+   const meetings=await api("/meetings?year="+encodeURIComponent(y));
+   const race=meetings.find(m=>String(m.meeting_official_name||m.meeting_name||"").toLowerCase().includes(String(eventName).toLowerCase())&&eventName)||meetings[Number(round)-1];
+   if(race){
+    const sessions=await api("/sessions?meeting_key="+race.meeting_key);
+    const wanted=type==="qualifying"?/qualifying/i:type==="sprint"?/sprint/i:/^race$/i;
+    const session=sessions.filter(x=>wanted.test(x.session_name||"")).sort((a,b)=>Date.parse(b.date_start)-Date.parse(a.date_start))[0];
+    if(session){
+     const [results,drivers]=await Promise.all([api("/session_result?session_key="+session.session_key),api("/drivers?session_key="+session.session_key)]);
+     const byNo=new Map(drivers.map(d=>[String(d.driver_number),d]));
+     list=results.map(r=>{const d=byNo.get(String(r.driver_number))||{};return {position:r.position,Driver:{givenName:d.first_name||"",familyName:d.last_name||d.name_acronym||("Car "+r.driver_number)},Constructor:{name:d.team_name||"—"},Time:{time:r.duration?String(r.duration)+" s":r.gap_to_leader?String(r.gap_to_leader):""},status:r.dnf?"DNF":r.dns?"DNS":r.dsq?"DSQ":"Finished",points:r.points??"—"}}).sort((a,b)=>Number(a.position||999)-Number(b.position||999));
+     eventName=race.meeting_name||eventName;
+    }
+   }
+  }catch(e){console.warn("OpenF1 archive fallback:",e)}
+ }
+ $("archiveResults").innerHTML=list.map(r=>'<tr><td>'+esc(r.position||"—")+'</td><td><div class="driver-cell">'+esc([r.Driver?.givenName,r.Driver?.familyName].filter(Boolean).join(" ")||"—")+'</div></td><td class="team-cell">'+esc(r.Constructor?.name||"—")+'</td><td>'+esc(r.Time?.time||r.status||r.Q3||r.Q2||r.Q1||"—")+'</td><td><strong>'+esc(r.points??"—")+'</strong></td></tr>').join("")||'<tr><td colspan="5" class="empty-state">No published '+esc(type)+' classification exists for this round yet. Upcoming races will appear here after the session is completed and results are released.</td></tr>';
+ const status=document.getElementById("archiveResults");
+ if(list.length&&eventName)status.dataset.event=eventName;
 }
 
 async function populateCompareDrivers(){
@@ -398,6 +431,8 @@ $("standingsYear").addEventListener("change",e=>loadStandings(e.target.value));
 $("hubYear").addEventListener("change",e=>initHub(e.target.value));
 $("loadSessionBtn").addEventListener("click",loadHubSession);$("loadTelemetryBtn").addEventListener("click",loadTelemetry);
 $("resultsYear").addEventListener("change",e=>initResults(e.target.value));
+$("resultRound").addEventListener("change",loadArchiveResults);
+$("resultType").addEventListener("change",loadArchiveResults);
 $("loadResultsBtn").addEventListener("click",loadArchiveResults);
 $("driverCards").addEventListener("click",e=>{let card=e.target.closest(".profile-driver");if(card)showDriver(card.dataset.id,card.dataset.code)});
 $("compareBtn").addEventListener("click",compareDrivers);
@@ -409,3 +444,75 @@ $("menuToggle").addEventListener("click",()=>{const open=$("siteNav").classList.
 $("siteNav").addEventListener("click",e=>{if(e.target.closest("a")){$("siteNav").classList.remove("open");$("menuToggle").setAttribute("aria-expanded","false");$("menuToggle").textContent="☰"}});
 $("refreshBtn").addEventListener("click",()=>{loadDashboard();toast("Refreshing F1 data feeds…")});
 loadDashboard();if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(loadLive,15000);setInterval(()=>{loadStandings($("standingsYear").value);const s=latestSession,now=Date.now();if(s&&now>=Date.parse(s.date_start||0)&&now<=Date.parse(s.date_end||0)&&$("hubSession").value===String(s.session_key))loadHubSession()},60000);
+
+// APEX constructor directory — original typographic badges, not copied team logo artwork.
+const apexTeams=[
+ {name:"Mercedes",short:"M",full:"Mercedes-AMG PETRONAS Formula One Team",colour:"#00a1e8",drivers:["George Russell","Kimi Antonelli"],engine:"Mercedes",url:"https://www.mercedesamgf1.com/"},
+ {name:"Ferrari",short:"SF",full:"Scuderia Ferrari HP",colour:"#e8002d",drivers:["Charles Leclerc","Lewis Hamilton"],engine:"Ferrari",url:"https://www.ferrari.com/en-EN/formula1"},
+ {name:"Red Bull Racing",short:"RB",full:"Oracle Red Bull Racing",colour:"#3671c6",drivers:["Max Verstappen","Isack Hadjar"],engine:"Red Bull Ford",url:"https://www.redbullracing.com/"},
+ {name:"McLaren",short:"MCL",full:"McLaren Mastercard Formula 1 Team",colour:"#ff8000",drivers:["Lando Norris","Oscar Piastri"],engine:"Mercedes",url:"https://www.mclaren.com/racing/formula-1/"},
+ {name:"Racing Bulls",short:"VC",full:"Visa Cash App Racing Bulls Formula One Team",colour:"#6692ff",drivers:["Liam Lawson","Arvid Lindblad"],engine:"Red Bull Ford",url:"https://www.visacashapprb.com/"},
+ {name:"Alpine",short:"A",full:"BWT Alpine Formula One Team",colour:"#ff87bc",drivers:["Pierre Gasly","Franco Colapinto"],engine:"Mercedes",url:"https://www.alpinef1.com/"},
+ {name:"Haas F1 Team",short:"TGR",full:"TGR Haas F1 Team",colour:"#b6babd",drivers:["Esteban Ocon","Oliver Bearman"],engine:"Ferrari",url:"https://www.haasf1team.com/"},
+ {name:"Audi",short:"AUDI",full:"Audi Revolut F1 Team",colour:"#c6ff00",drivers:["Nico Hulkenberg","Gabriel Bortoleto"],engine:"Audi",url:"https://www.audi.com/"},
+ {name:"Williams",short:"W",full:"Atlassian Williams Racing",colour:"#64c4ff",drivers:["Carlos Sainz","Alexander Albon"],engine:"Mercedes",url:"https://www.williamsf1.com/"},
+ {name:"Aston Martin",short:"AM",full:"Aston Martin Aramco Formula One Team",colour:"#229971",drivers:["Fernando Alonso","Lance Stroll"],engine:"Honda",url:"https://www.astonmartinf1.com/"},
+ {name:"Cadillac",short:"CAD",full:"Cadillac Formula 1 Team",colour:"#d7dbe1",drivers:["Sergio Perez","Valtteri Bottas"],engine:"Ferrari",url:"https://www.cadillacf1team.com/"}
+];
+let apexConstructorStandings=[];
+function renderApexTeams(){
+ const root=$("teamCards");if(!root)return;
+ root.innerHTML=apexTeams.map((t,i)=>{const standing=apexConstructorStandings.find(x=>(x.Constructor?.name||"").toLowerCase().includes(t.name.toLowerCase())||t.name.toLowerCase().includes((x.Constructor?.name||"").toLowerCase()));return '<button type="button" class="team-card team-card-button" data-team="'+i+'" style="--team:'+t.colour+'"><span class="team-logo-art" aria-label="'+esc(t.name)+' original APEX badge"><b>'+esc(t.short)+'</b><i>APEX</i></span><span class="team-card-copy"><strong>'+esc(t.name)+'</strong><small>'+esc(t.drivers.join(" · "))+'</small><em>'+(standing?esc(standing.points)+' PTS · P'+esc(standing.position):'2026 CONSTRUCTOR')+'</em></span><span class="team-open">VIEW TEAM ↗</span></button>'}).join("");
+}
+function showApexTeam(index){
+ const t=apexTeams[index];if(!t)return;
+ const standing=apexConstructorStandings.find(x=>(x.Constructor?.name||"").toLowerCase().includes(t.name.toLowerCase())||t.name.toLowerCase().includes((x.Constructor?.name||"").toLowerCase()));
+ const driverCards=t.drivers.map((name,i)=>{const d=currentGrid2026.find(x=>x.name===name);return '<div class="team-driver-row"><span class="team-driver-number">'+(d?esc(d.number):String(i+1).padStart(2,"0"))+'</span><span><b>'+esc(name)+'</b><small>'+esc(d?.code||"2026 DRIVER LINE-UP")+'</small></span></div>'}).join("");
+ $("teamDetailBody").innerHTML='<div class="team-detail-hero" style="--team:'+t.colour+'"><span class="team-logo-art team-logo-large"><b>'+esc(t.short)+'</b><i>APEX</i></span><div><p class="section-kicker">2026 CONSTRUCTOR PROFILE</p><h2>'+esc(t.name)+'</h2><p>'+esc(t.full)+'</p></div></div><div class="team-detail-stats"><div><small>CHAMPIONSHIP POSITION</small><b>'+(standing?("P"+esc(standing.position)):"—")+'</b></div><div><small>POINTS</small><b>'+(standing?esc(standing.points):"—")+'</b></div><div><small>POWER UNIT</small><b>'+esc(t.engine)+'</b></div></div><h3 class="team-roster-title">2026 DRIVER LINE-UP</h3><div class="team-driver-list">'+driverCards+'</div><a class="team-official-link" href="'+esc(t.url)+'" target="_blank" rel="noopener">VISIT TEAM WEBSITE ↗</a><p class="team-detail-note">Team standings are supplied by the public championship data feed when available. APEX badges are original fan-made graphics, not official team marks.</p>';
+ $("teamDetailModal").showModal();
+}
+async function loadApexTeams(){
+ renderApexTeams();
+ try{const data=await jol("/2026/constructorStandings/1.json?limit=100");apexConstructorStandings=rows(data,"ConstructorStandings");renderApexTeams()}catch(e){console.warn("Constructor standings unavailable",e)}
+}
+$("teamCards")?.addEventListener("click",e=>{const b=e.target.closest("[data-team]");if(b)showApexTeam(Number(b.dataset.team))});
+$("closeTeamDetail")?.addEventListener("click",()=>$("teamDetailModal").close());
+loadApexTeams();
+
+(()=>{
+ const $=id=>document.getElementById(id);if(!$("apexClockCanvas"))return;
+ const select=$("apexTimezone"),canvas=$("apexClockCanvas"),ctx=canvas.getContext("2d");
+ const zones=(typeof Intl.supportedValuesOf==="function"?Intl.supportedValuesOf("timeZone"):["Asia/Kolkata","UTC","Europe/London","Europe/Paris","America/New_York","America/Los_Angeles","Asia/Tokyo","Asia/Singapore","Australia/Sydney"]);
+ if(!zones.includes("Asia/Kolkata"))zones.unshift("Asia/Kolkata");
+ const labels={"Asia/Kolkata":"India Standard Time (IST)","UTC":"UTC","Asia/Dubai":"Dubai","Asia/Singapore":"Singapore","Asia/Tokyo":"Tokyo","Europe/London":"London","Europe/Paris":"Paris","America/New_York":"New York","America/Los_Angeles":"Los Angeles","Australia/Sydney":"Sydney"};
+ select.innerHTML=zones.map(z=>'<option value="'+z+'">'+(labels[z]||z.replace(/_/g," "))+'</option>').join("");
+ select.value="Asia/Kolkata";
+ let nextGp=null;
+ function draw(now){
+  const size=canvas.width,scale=size/260;ctx.clearRect(0,0,size,size);ctx.save();ctx.scale(scale,scale);
+  const cx=130,cy=130;ctx.beginPath();ctx.arc(cx,cy,119,0,Math.PI*2);ctx.fillStyle="#0a111c";ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#e10600";ctx.stroke();
+  ctx.beginPath();ctx.arc(cx,cy,109,0,Math.PI*2);ctx.lineWidth=1;ctx.strokeStyle="#465367";ctx.stroke();
+  for(let i=0;i<60;i++){const a=i*Math.PI/30-Math.PI/2,r1=i%5===0?96:102,r2= i%5===0?108:106;ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);ctx.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);ctx.lineWidth=i%5===0?2:1;ctx.strokeStyle=i%5===0?"#e9edf4":"#6e7b8e";ctx.stroke()}
+  const parts=new Intl.DateTimeFormat("en-GB",{timeZone:select.value,hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(now);
+  const p=Object.fromEntries(parts.map(x=>[x.type,x.value])),sec=Number(p.second),min=Number(p.minute),hour=Number(p.hour)%12;
+  const hands=[{a:(hour+min/60)*Math.PI/6-Math.PI/2,l:55,w:5,c:"#f4f6fb"},{a:(min+sec/60)*Math.PI/30-Math.PI/2,l:78,w:3,c:"#e10600"},{a:sec*Math.PI/30-Math.PI/2,l:91,w:1.4,c:"#ff7b7b"}];
+  hands.forEach(h=>{ctx.beginPath();ctx.moveTo(cx-Math.cos(h.a)*9,cy-Math.sin(h.a)*9);ctx.lineTo(cx+Math.cos(h.a)*h.l,cy+Math.sin(h.a)*h.l);ctx.lineWidth=h.w;ctx.lineCap="round";ctx.strokeStyle=h.c;ctx.stroke()});
+  ctx.beginPath();ctx.arc(cx,cy,5,0,Math.PI*2);ctx.fillStyle="#f5f7fa";ctx.fill();ctx.restore();
+ }
+ function tick(){
+  const now=new Date(),tz=select.value;
+  $("apexClockDigital").textContent=new Intl.DateTimeFormat("en-GB",{timeZone:tz,hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(now);
+  $("apexClockDate").textContent=new Intl.DateTimeFormat("en-GB",{timeZone:tz,weekday:"long",day:"2-digit",month:"long",year:"numeric",timeZoneName:"short"}).format(now).toUpperCase();
+  draw(now);
+  if(nextGp){
+   const diff=nextGp.start-now.getTime(),name=nextGp.name;
+   $("apexNextGpName").textContent=name;
+   $("apexNextGpDate").textContent=nextGp.start>now.getTime()?new Date(nextGp.start).toLocaleString("en-GB",{timeZone:tz,dateStyle:"medium",timeStyle:"short"})+" · "+tz:"Race start time has passed — awaiting official classification.";
+   const vals=diff>0?[Math.floor(diff/86400000),Math.floor(diff/3600000)%24,Math.floor(diff/60000)%60,Math.floor(diff/1000)%60]:[0,0,0,0];
+   $("apexCountdown").innerHTML=vals.map((v,i)=>'<b>'+String(v).padStart(2,"0")+'<small>'+["DAYS","HRS","MIN","SEC"][i]+'</small></b>').join("");
+  }
+ }
+ select.addEventListener("change",tick);
+ tick();setInterval(tick,1000);
+ window.apexSetNextGrandPrix=(name,date)=>{const stamp=Date.parse(date||"");if(Number.isFinite(stamp))nextGp={name,start:stamp};tick()};
+})();
