@@ -198,4 +198,71 @@ window.addEventListener('hashchange',routeLive);document.addEventListener('visib
 if(location.hash.replace(/^#\/?/,'').split('/')[0]==='live')renderLive();
 })();
 </script>
+
+<!-- APEX_ACCOUNT_LAYER_V1 -->
+<style>
+#apexIntro{position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at center,#300b09,#08080c 60%,#030305);overflow:hidden;display:grid;place-items:center;transition:opacity .8s,visibility .8s}
+#apexIntro.done{opacity:0;visibility:hidden;pointer-events:none}.intro-brand{position:absolute;top:12%;font-size:clamp(40px,9vw,82px);font-weight:900;font-style:italic}.intro-brand b{color:#e10600}.intro-sub{display:block;text-align:center;font-size:11px;letter-spacing:.3em;color:#aaa;font-style:normal}
+.intro-lane{position:absolute;top:58%;width:120%;height:3px;background:linear-gradient(90deg,transparent,#e10600,#fff,#e10600,transparent);box-shadow:0 0 28px #e10600;transform:rotate(-7deg)}
+.intro-car{position:absolute;top:42%;left:-60%;width:min(560px,88vw);filter:drop-shadow(0 16px 24px #e1060088);animation:apexDrive 2.6s cubic-bezier(.3,.05,.7,.95) .2s forwards}
+.intro-smoke{position:absolute;left:8%;top:60%;width:30%;height:70px}.intro-smoke i{position:absolute;width:16px;height:16px;border-radius:50%;background:#bbb;filter:blur(7px);animation:apexSmoke .8s infinite;opacity:0}.intro-smoke i:nth-child(2){animation-delay:.2s}.intro-smoke i:nth-child(3){animation-delay:.4s}.intro-smoke i:nth-child(4){animation-delay:.6s}
+.intro-loading{position:absolute;bottom:13%;color:#aaa;letter-spacing:.25em;font-size:11px}
+@keyframes apexDrive{0%{left:-60%;transform:translateY(0) scale(.8)}45%{transform:translateY(-12px) scale(1)}100%{left:110%;transform:translateY(0) scale(.9)}}
+@keyframes apexSmoke{0%{transform:translate(0,0) scale(.3);opacity:0}25%{opacity:.55}100%{transform:translate(-120px,-30px) scale(3);opacity:0}}
+#apexAccountBtn{white-space:nowrap;background:#e10600;color:white;border:0;border-radius:3px;padding:9px 14px;font-weight:900}
+#apexAuthModal{position:fixed;inset:0;z-index:3000;background:#000c;display:none;place-items:center;padding:16px}#apexAuthModal.show{display:grid}
+.apex-auth-box{width:min(460px,100%);max-height:90vh;overflow:auto;background:#111116;border:1px solid #454550;border-top:4px solid #e10600;padding:24px;box-shadow:0 24px 90px #000}
+.apex-auth-box h2{font-size:30px;font-style:italic;margin:0}.apex-auth-box p{color:#aaa;font-size:13px}.apex-auth-box label{display:block;font-size:12px;color:#bbb;margin:12px 0 5px}.apex-auth-box input{width:100%;min-width:0}
+.apex-auth-actions,.apex-oauths{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}.apex-auth-actions button,.apex-oauth{padding:11px;border:1px solid #41414b;background:#22222a;color:white;font-weight:700}.apex-auth-actions .primary{background:#e10600;border-color:#e10600}
+.apex-auth-links{display:flex;justify-content:space-between;margin-top:14px}.apex-auth-links button{border:0;background:none;color:#ff7772;text-decoration:underline;padding:4px}
+.apex-auth-status{padding:10px;background:#202027;color:#ddd;font-size:12px;line-height:1.5;margin-top:12px;overflow-wrap:anywhere}.apex-auth-status.warn{border-left:3px solid #e10600}#apexAuthClose{float:right;background:none;border:1px solid #444;color:white;padding:4px 9px}
+@media(max-width:800px){#apexAccountBtn{padding:8px 10px}.apex-auth-box{padding:18px}}@media(prefers-reduced-motion:reduce){.intro-car{animation-duration:.4s}.intro-smoke i{animation:none}}
+</style>
+<div id="apexIntro" aria-label="APEX Formula One intro">
+ <div class="intro-brand">APEX<b>.</b><span class="intro-sub">FORMULA ONE EXPERIENCE</span></div><div class="intro-lane"></div>
+ <div class="intro-smoke"><i></i><i></i><i></i><i></i></div>
+ <svg class="intro-car" viewBox="0 0 620 190" role="img" aria-label="Red Formula racing car">
+ <defs><linearGradient id="apexCarRed" x2="0" y2="1"><stop stop-color="#ff5148"/><stop offset="1" stop-color="#920000"/></linearGradient></defs>
+ <g fill="#09090c" stroke="#777" stroke-width="3"><rect x="112" y="34" width="74" height="62" rx="16"/><rect x="440" y="34" width="74" height="62" rx="16"/><rect x="112" y="119" width="74" height="55" rx="14"/><rect x="440" y="119" width="74" height="55" rx="14"/></g>
+ <path d="M20 94L120 84 194 62 256 42 360 42 423 62 490 84 594 94 560 113 464 119 415 143 205 143 157 119 60 113Z" fill="url(#apexCarRed)" stroke="#ff7770" stroke-width="3"/>
+ <path d="M245 68Q300 18 370 68L394 105H220Z" fill="#171b22" stroke="#aaa" stroke-width="3"/><path d="M275 72Q310 46 344 72L355 101H264Z" fill="#263849"/>
+ <path d="M20 92H160L195 108H64ZM465 91H600L558 109H430Z" fill="#e10600"/><path d="M290 143H330L350 173H270Z" fill="#e10600"/><path d="M290 174H330L347 183H273Z" fill="#ddd"/>
+ </svg><div class="intro-loading">LIGHTS OUT · APEX IS STARTING</div>
+</div>
+<div id="apexAuthModal" role="dialog" aria-modal="true" aria-labelledby="apexAuthTitle"><div class="apex-auth-box">
+ <button id="apexAuthClose" type="button">✕</button><div class="kicker">APEX MEMBER PADDOCK</div><h2 id="apexAuthTitle">YOUR F1 ACCOUNT</h2><p>Sign in to sync your APEX profile across devices.</p>
+ <label for="apexAuthName">Display name</label><input id="apexAuthName" autocomplete="name" placeholder="Your name">
+ <label for="apexAuthEmail">Email</label><input id="apexAuthEmail" type="email" autocomplete="email" placeholder="you@example.com">
+ <label for="apexAuthPassword">Password</label><input id="apexAuthPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters">
+ <div class="apex-auth-actions"><button class="primary" id="apexCreate" type="button">CREATE ACCOUNT</button><button id="apexLogin" type="button">LOG IN</button></div>
+ <div class="apex-oauths"><button class="apex-oauth" id="apexGoogle" type="button">Continue with Google</button><button class="apex-oauth" id="apexGithub" type="button">Continue with GitHub</button></div>
+ <div class="apex-auth-links"><button id="apexForgot" type="button">Forgot password?</button><button id="apexSignOut" type="button" hidden>Sign out</button></div>
+ <div class="apex-auth-status warn" id="apexAuthStatus">Account sync needs Firebase project setup. This site never stores your password.</div>
+</div></div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+'use strict';
+const cfg={apiKey:'YOUR_FIREBASE_API_KEY',authDomain:'YOUR_PROJECT.firebaseapp.com',projectId:'YOUR_FIREBASE_PROJECT_ID',appId:'YOUR_FIREBASE_APP_ID'};
+const $=id=>document.getElementById(id),modal=$('apexAuthModal'),status=$('apexAuthStatus');
+const configured=cfg.apiKey!=='YOUR_FIREBASE_API_KEY'&&cfg.projectId!=='YOUR_FIREBASE_PROJECT_ID'&&cfg.appId!=='YOUR_FIREBASE_APP_ID';
+let auth=null,db=null;
+function say(t,w=true){status.textContent=t;status.classList.toggle('warn',w)}
+function email(){return $('apexAuthEmail').value.trim()}function pass(){return $('apexAuthPassword').value}
+function friendly(e){const m={'auth/email-already-in-use':'This email already has an account. Try logging in.','auth/invalid-email':'Enter a valid email address.','auth/weak-password':'Use a stronger password (at least 8 characters).','auth/user-not-found':'No account found for this email.','auth/wrong-password':'Incorrect email or password.','auth/invalid-credential':'Email or password is incorrect.','auth/popup-closed-by-user':'Sign-in window was closed.','auth/operation-not-allowed':'Enable this sign-in method in Firebase Authentication.','auth/unauthorized-domain':'Add this website domain to Firebase Authorized domains.'};return m[e.code]||('Sign-in issue: '+(e.message||e.code||'Try again.'))}
+async function saveProfile(u){if(!db||!u)return;await db.collection('users').doc(u.uid).set({uid:u.uid,displayName:u.displayName||'',email:u.email||'',photoURL:u.photoURL||'',provider:u.providerData?.[0]?.providerId||'password',lastLoginAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})}
+function open(){modal.classList.add('show')}function close(){modal.classList.remove('show')}
+const btn=document.createElement('button');btn.id='apexAccountBtn';btn.type='button';btn.textContent='ACCOUNT';btn.onclick=open;const nav=document.getElementById('nav');if(nav)nav.appendChild(btn);else document.querySelector('.bar')?.appendChild(btn);
+$('apexAuthClose').onclick=close;modal.addEventListener('click',e=>{if(e.target===modal)close()});
+$('apexCreate').onclick=async()=>{if(!auth){say('Firebase setup required. Enable Email/Password sign-in in Firebase Console first.');return}try{const c=await auth.createUserWithEmailAndPassword(email(),pass());if($('apexAuthName').value.trim())await c.user.updateProfile({displayName:$('apexAuthName').value.trim()});await saveProfile(c.user);await c.user.sendEmailVerification();say('Account created! Please verify your email.',false)}catch(e){say(friendly(e))}};
+$('apexLogin').onclick=async()=>{if(!auth){say('Real login is not active until the site owner configures Firebase.');return}try{await auth.signInWithEmailAndPassword(email(),pass());say('Signed in successfully.',false)}catch(e){say(friendly(e))}};
+$('apexForgot').onclick=async()=>{if(!auth){say('Password reset becomes available after Firebase setup.');return}if(!email()){say('Enter your email address first.');return}try{await auth.sendPasswordResetEmail(email());say('Password reset email sent. Check inbox and spam.',false)}catch(e){say(friendly(e))}};
+async function oauth(kind){if(!auth){say('OAuth needs Firebase setup plus enabled Google/GitHub provider credentials.');return}try{const p=kind==='google'?new firebase.auth.GoogleAuthProvider():new firebase.auth.GithubAuthProvider();await auth.signInWithPopup(p)}catch(e){say(friendly(e))}}
+$('apexGoogle').onclick=()=>oauth('google');$('apexGithub').onclick=()=>oauth('github');$('apexSignOut').onclick=()=>auth?.signOut();
+if(configured&&window.firebase){try{firebase.initializeApp(cfg);auth=firebase.auth();db=firebase.firestore();auth.onAuthStateChanged(async u=>{btn.textContent=u?'MY ACCOUNT':'ACCOUNT';$('apexSignOut').hidden=!u;if(u){try{await saveProfile(u)}catch(e){say('Signed in, but cloud profile sync failed. Check Firestore security rules.')}}});say('Account service connected. Sign up or log in.',false)}catch(e){say('Firebase configuration error: '+e.message)}}else{say('Setup required: add Firebase web config, enable Email/Password + Google + GitHub providers, and configure Firestore rules.')}
+window.apexAccountSetup={firebaseConfigTemplate:cfg,openAccount:open};
+const intro=$('apexIntro'),finish=()=>intro?.classList.add('done');window.addEventListener('load',()=>setTimeout(finish,3200));setTimeout(finish,6500);
+})();
+</script>
+
 </body></html>
