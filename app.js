@@ -93,7 +93,7 @@ function driverPortraitUrl(code){
  const entry=official2026Portraits[String(code||"").toUpperCase()];
  if(!entry)return "";
  const [team,slug]=entry;
- return "https://media.formula1.com/image/upload/c_fill,w_1920/q_auto/v1740000001/common/f1/2026/"+team+"/"+slug+"/2026"+team+slug+"right.webp";
+ return "https://media.formula1.com/image/upload/c_fit,w_3840/q_100/v1740000001/common/f1/2026/"+team+"/"+slug+"/2026"+team+slug+"right.webp";
 }
 async function getDriverPortrait(d){
  const title=d.wikiTitle||(d.name||'').replace(/ /g,'_');
@@ -125,7 +125,7 @@ function renderDriverCards(list,year){
  const cards=[...$("driverCards").querySelectorAll(".profile-driver")];
  cards.forEach(card=>{
   const img=card.querySelector(".driver-photo"),fallback=card.querySelector(".driver-photo-fallback");
-  if(img){img.addEventListener("error",()=>{img.remove();if(fallback)fallback.style.display="grid"});img.addEventListener("load",()=>{if(img.naturalWidth<1200){img.remove();if(fallback)fallback.style.display="grid"}});}
+  if(img){img.addEventListener("error",()=>{img.remove();if(fallback)fallback.style.display="grid"});img.addEventListener("load",()=>{if(img.naturalWidth<900){img.remove();if(fallback)fallback.style.display="grid"}});}
  });
  if(season!=="2026"){
   list.forEach(async d=>{
@@ -136,7 +136,7 @@ function renderDriverCards(list,year){
    const img=document.createElement("img");
    img.className="driver-photo";img.loading="lazy";img.decoding="async";
    img.alt=(d.name||"F1 driver")+" portrait";img.src=src;
-   img.addEventListener("error",()=>{img.remove();const f=card.querySelector(".driver-photo-fallback");if(f)f.style.display="grid"});img.addEventListener("load",()=>{if(img.naturalWidth<1200){img.remove();const f=card.querySelector(".driver-photo-fallback");if(f)f.style.display="grid"}});
+   img.addEventListener("error",()=>{img.remove();const f=card.querySelector(".driver-photo-fallback");if(f)f.style.display="grid"});img.addEventListener("load",()=>{if(img.naturalWidth<900){img.remove();const f=card.querySelector(".driver-photo-fallback");if(f)f.style.display="grid"}});
    card.insertBefore(img,card.querySelector(".driver-photo-fallback"));
    const f=card.querySelector(".driver-photo-fallback");if(f)f.style.display="none";
   });
