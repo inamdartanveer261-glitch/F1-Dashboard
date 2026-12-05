@@ -18,8 +18,24 @@ function renderDrivers(list,positions=[]){
  // Driver profile cards are rendered by loadProfiles and are kept separate from live timing refreshes.
  $("teamCards").innerHTML=[...new Set(list.map(d=>d.team_name).filter(Boolean))].sort().map(t=>'<article class="team-card" style="--team:'+col(palette[t])+'"><i class="team-color"></i><div><strong>'+esc(t)+'</strong><span>2026 CONSTRUCTOR</span></div></article>').join("");
 }
+
+async function renderF1Home(sorted){
+ const now=Date.now(),next=sorted.find(r=>new Date(r.date_end||r.date_start).getTime()>=now)||sorted[sorted.length-1];
+ if(next)$("f1Feature").innerHTML='<div><span class="feature-label">NEXT GRAND PRIX · '+esc(dateFmt(next.date_start))+'</span><h3>'+esc(next.meeting_name||"Formula 1 Grand Prix")+'</h3><p>'+esc([next.location,next.country_name].filter(Boolean).join(" · "))+' · '+esc(next.circuit_short_name||"Race weekend")+'</p></div><a class="feature-action" href="#racehub">OPEN RACE CENTRE ↗</a>';
+ const picks=sorted.filter(r=>new Date(r.date_end||r.date_start).getTime()>=now).slice(0,3);
+ const cards=await Promise.all(picks.map(async m=>{
+  let sessions=[];try{sessions=await api("/sessions?meeting_key="+m.meeting_key)}catch(e){}
+  const session=sessions.find(s=>Date.now()<=Date.parse(s.date_end||s.date_start))||sessions[sessions.length-1];
+  const live=session&&Date.now()>=Date.parse(session.date_start)&&Date.now()<=Date.parse(session.date_end);
+  const status=live?"LIVE NOW":(session?.session_name||"SCHEDULE TBA");
+  return '<article class="f1-event-card"><span class="event-meta">'+(live?"● LIVE SESSION":"UPCOMING / LATEST")+'</span><h4>'+esc(m.meeting_name)+'</h4><p>'+esc([m.location,m.country_name].filter(Boolean).join(" · "))+'<br>'+esc(dateFmt(m.date_start))+' · '+esc(status)+'</p><button type="button" data-meeting="'+esc(m.meeting_key)+'" data-session="'+esc(session?.session_key||"")+'">OPEN EVENT ↗</button></article>';
+ }));
+ $("f1QuickGrid").innerHTML=cards.join("")||'<div class="empty-state">No upcoming event information is available.</div>';
+}
+
 function renderCalendar(list){
  let sorted=[...list].sort((a,b)=>new Date(a.date_start||0)-new Date(b.date_start||0));
+ renderF1Home(sorted);
  $("calendarList").innerHTML=sorted.map((r,i)=>'<div class="calendar-row"><span class="calendar-round">'+String(i+1).padStart(2,"0")+'</span><strong class="calendar-event">'+esc(r.meeting_name||"Grand Prix")+'</strong><span class="calendar-country">'+esc(r.location||r.country_name||"")+'</span><span class="calendar-date">'+dateFmt(r.date_start)+'</span></div>').join("")||'<div class="empty-state">No calendar events returned.</div>';
  let now=Date.now(),next=sorted.find(r=>new Date(r.date_end||r.date_start).getTime()>=now)||sorted[sorted.length-1];
  if(next){$("nextRaceName").textContent=next.meeting_name||"Grand Prix";$("nextRaceLocation").textContent=[next.location,next.country_name].filter(Boolean).join(" · ");$("nextRaceDate").textContent=dateFmt(next.date_start);$("nextRound").textContent="ROUND "+String(sorted.indexOf(next)+1).padStart(2,"0")}
@@ -163,6 +179,13 @@ async function loadDashboard(){
  await Promise.all([loadLive(),loadStandings(year),loadProfiles("2026"),populateCompareDrivers(),initHub($("hubYear").value),initResults($("resultsYear").value),loadCircuits("2026")]);
  $("yearNow").textContent=new Date().getFullYear();$("seasonPill").textContent="2026 SEASON";
 }
+
+$("f1QuickGrid").addEventListener("click",async e=>{
+ const b=e.target.closest("button[data-meeting]");if(!b)return;
+ $("hubMeeting").value=b.dataset.meeting;await loadHubSessions($("hubYear").value);
+ if(b.dataset.session){$("hubSession").value=b.dataset.session;await loadHubSession()}
+ $("racehub").scrollIntoView({behavior:"smooth"});
+});
 $("standingsYear").addEventListener("change",e=>loadStandings(e.target.value));
 $("hubYear").addEventListener("change",e=>initHub(e.target.value));
 $("loadSessionBtn").addEventListener("click",loadHubSession);
