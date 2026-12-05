@@ -1,0 +1,19 @@
+{
+  "name": "APEX — Formula 1 Fan Dashboard",
+  "short_name": "APEX F1",
+  "description": "Your Formula 1 race hub: drivers, results, standings, circuit explorer and Pitwall assistant.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "icons": [
+    {
+      "src": "apex-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
