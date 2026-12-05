@@ -258,7 +258,7 @@ async function loadHubSession(){
  try{
   let [results,weather,control,stints,pits,laps,drivers]=await Promise.all([api("/session_result?session_key="+key),api("/weather?session_key="+key).catch(()=>[]),api("/race_control?session_key="+key).catch(()=>[]),api("/stints?session_key="+key).catch(()=>[]),api("/pit?session_key="+key).catch(()=>[]),api("/laps?session_key="+key).catch(()=>[]),api("/drivers?session_key="+key).catch(()=>[])]);
   $("sessionResults").innerHTML=results.map(r=>'<tr><td>'+esc(r.position)+'</td><td><div class="driver-cell">'+esc(r.driver_number)+'</div></td><td>'+esc(r.team_name)+'</td><td>'+esc(r.duration||r.status||"—")+'</td><td>—</td></tr>').join("")||'<tr><td colspan="5" class="empty-state">No classification has been published for this session yet.</td></tr>';
-  $("sessionSource").textContent="OPENF1 · SESSION "+key;
+  $("sessionSource").textContent="OPENF1 · SESSION "+key;populateTelemetryDrivers(drivers);$("telemetrySource").textContent="SESSION "+key;
   let w=weather[weather.length-1]||{};
   let items=[["AIR TEMP",w.air_temperature==null?"—":w.air_temperature+"°C"],["TRACK TEMP",w.track_temperature==null?"—":w.track_temperature+"°C"],["WIND",w.wind_speed==null?"—":w.wind_speed+" m/s"],["HUMIDITY",w.humidity==null?"—":w.humidity+"%"],["PRESSURE",w.pressure==null?"—":w.pressure+" hPa"],["RAIN",w.rainfall==null?"—":(w.rainfall?"YES":"NO")]];
   $("weatherGrid").innerHTML=items.map(x=>'<div class="weather-item"><span>'+x[0]+'</span><strong>'+esc(x[1])+'</strong></div>').join("");$("weatherSource").textContent=weather.length?"OPENF1 WEATHER":"NO WEATHER DATA";
@@ -274,6 +274,51 @@ async function loadHubSession(){
   $("lapSource").textContent=fastest.length?"TOP "+fastest.length+" LAPS":"NO LAP DATA";
  }catch(e){$("sessionResults").innerHTML='<tr><td colspan="5" class="empty-state">Session data unavailable. Try another session.</td></tr>';$("sessionSource").textContent="FEED UNAVAILABLE"}
 }
+function populateTelemetryDrivers(drivers){
+ const select=$("telemetryDriver"),previous=select.value;
+ select.innerHTML='<option value="">Choose a driver</option>'+drivers.map(d=>'<option value="'+esc(d.driver_number)+'">'+esc((d.name_acronym||"CAR")+" · "+(d.full_name||d.driver_number))+'</option>').join("");
+ if(previous&&drivers.some(d=>String(d.driver_number)===previous))select.value=previous;
+ else if(drivers.length)select.value=String(drivers[0].driver_number);
+}
+function drawTelemetryChart(samples){
+ const canvas=$("telemetryChart");if(!canvas)return;
+ const rect=canvas.getBoundingClientRect(),ratio=window.devicePixelRatio||1;
+ const width=Math.max(320,rect.width),height=180;
+ canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
+ const ctx=canvas.getContext("2d");ctx.scale(ratio,ratio);ctx.clearRect(0,0,width,height);
+ const values=samples.map(x=>Number(x.speed)).filter(Number.isFinite);
+ if(!values.length){ctx.fillStyle="#9aa4b2";ctx.font="12px sans-serif";ctx.fillText("No speed samples available for this time window.",12,32);return}
+ const pad=24,min=Math.min(...values),max=Math.max(...values),span=Math.max(1,max-min);
+ ctx.strokeStyle="rgba(255,255,255,.12)";ctx.lineWidth=1;
+ for(let i=0;i<4;i++){const y=pad+i*(height-pad*2)/3;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(width-pad,y);ctx.stroke()}
+ ctx.strokeStyle="#ff303a";ctx.lineWidth=2.5;ctx.beginPath();
+ values.forEach((v,i)=>{const x=pad+i*(width-pad*2)/Math.max(1,values.length-1),y=height-pad-(v-min)/span*(height-pad*2);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
+ ctx.stroke();ctx.fillStyle="#aeb8c6";ctx.font="10px sans-serif";ctx.fillText(Math.round(max)+" km/h",pad,13);ctx.fillText(Math.round(min)+" km/h",pad,height-5);
+}
+async function loadTelemetry(){
+ const key=$("hubSession").value,driver=$("telemetryDriver").value;
+ if(!key||!driver){$("telemetryFoot").textContent="Select a session and driver first.";return}
+ $("telemetrySource").textContent="LOADING";
+ $("telemetryMetrics").innerHTML='<div class="empty-state">Loading car telemetry…</div>';
+ try{
+  const session=latestSession&&String(latestSession.session_key)===String(key)?latestSession:null;
+  let meta=session;
+  if(!meta){const sessions=await api("/sessions?session_key="+key);meta=sessions[0]||null}
+  const now=Date.now(),end=meta?Date.parse(meta.date_end||0):now;
+  const upper=meta&&end<now?end:now;
+  const lower=Math.max(meta?Date.parse(meta.date_start||0):upper-60000,upper-60000);
+  const from=new Date(lower).toISOString(),to=new Date(upper).toISOString();
+  const samples=await api("/car_data?session_key="+key+"&driver_number="+encodeURIComponent(driver)+"&date>"+encodeURIComponent(from)+"&date<"+encodeURIComponent(to));
+  samples.sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
+  const last=samples[samples.length-1]||{};
+  const metrics=[["SPEED",last.speed==null?"—":last.speed+" km/h"],["THROTTLE",last.throttle==null?"—":last.throttle+"%"],["BRAKE",last.brake==null?"—":(last.brake?"ON":"OFF")],["RPM",last.rpm==null?"—":Number(last.rpm).toLocaleString()],["GEAR",last.n_gear==null?"—":last.n_gear],["DRS",last.drs==null?"—":last.drs]];
+  $("telemetryMetrics").innerHTML=metrics.map(x=>'<div class="telemetry-metric"><span>'+x[0]+'</span><strong>'+esc(x[1])+'</strong></div>').join("");
+  drawTelemetryChart(samples);
+  $("telemetrySource").textContent=samples.length?samples.length+" SAMPLES":"NO DATA";
+  $("telemetryFoot").textContent=samples.length?"Speed trace from the final available 60-second window · "+new Date(samples[0].date).toLocaleTimeString()+"–"+new Date(last.date).toLocaleTimeString():"No telemetry samples were returned for this driver and session. Historical data may not be available for every session.";
+ }catch(e){$("telemetrySource").textContent="FEED UNAVAILABLE";$("telemetryMetrics").innerHTML='<div class="empty-state">Telemetry could not be loaded for this selection.</div>';$("telemetryFoot").textContent="The provider may not publish car telemetry for this session, or the request may be temporarily unavailable."}
+}
+
 async function initResults(year){
  try{
   let data=await jol("/"+year+"/races.json?limit=100"),races=rows(data,"Races");
@@ -351,7 +396,7 @@ if(driverSeasonSelect){
 }
 $("standingsYear").addEventListener("change",e=>loadStandings(e.target.value));
 $("hubYear").addEventListener("change",e=>initHub(e.target.value));
-$("loadSessionBtn").addEventListener("click",loadHubSession);
+$("loadSessionBtn").addEventListener("click",loadHubSession);$("loadTelemetryBtn").addEventListener("click",loadTelemetry);
 $("resultsYear").addEventListener("change",e=>initResults(e.target.value));
 $("loadResultsBtn").addEventListener("click",loadArchiveResults);
 $("driverCards").addEventListener("click",e=>{let card=e.target.closest(".profile-driver");if(card)showDriver(card.dataset.id,card.dataset.code)});
