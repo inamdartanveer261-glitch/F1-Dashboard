@@ -14,6 +14,7 @@ A dark, motorsport-inspired Formula 1 fan dashboard for exploring the driver gri
 - **Championship standings** — season selector for 2026 and 2025 driver and constructor points.
 - **Driver profiles** — season driver archive with nationality, date of birth, permanent number, biography link and available session portrait/team details.
 - **Race weekend explorer** — choose a season, Grand Prix and session; view session classification, weather observations and race-control messages when the feed contains them.
+- **Strategy & lap analysis** — explore tyre stints, pit-stop records, fastest laps and sector times when session data is available.
 - **Results archive** — browse race, qualifying and sprint classifications across seasons from 2018 onward (subject to API coverage).
 - **Circuit guide** — circuit names, locations, countries and coordinates by season.
 - **Constructor overview** — teams represented with their identity colours.
@@ -58,7 +59,7 @@ APEX combines OpenF1 session data (driver list, positions, session classificatio
 - [x] Constructor championship standings (2026 OpenF1 race-session feed; Jolpica fallback)
 - [x] Historical season selector for 2025 and 2026
 - [ ] Add driver comparison charts and career statistics
-- [ ] Add lap-by-lap charts, tyre strategy and pit-stop analysis
+- [x] Add tyre stint, pit-stop and fastest-lap/sector tables
 - [ ] Add installable PWA support
 
 ## ⚠️ Disclaimer
