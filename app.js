@@ -15,7 +15,7 @@ function renderDrivers(list,positions=[]){
  let pos=new Map(positions.map(x=>[x.driver_number,x.position]));
  let sorted=[...list].sort((a,b)=>(pos.get(a.driver_number)||999)-(pos.get(b.driver_number)||999));
  $("leaderboard").innerHTML=sorted.map(d=>'<tr><td>'+(pos.get(d.driver_number)||"—")+'</td><td><div class="driver-cell"><i class="team-stripe" style="--team:'+col(d.team_colour||palette[d.team_name])+'"></i>'+esc(d.name_acronym||"DRV")+'<span class="driver-code">'+esc(d.full_name)+'</span></div></td><td class="team-cell">'+esc(d.team_name)+'</td><td>'+esc(d.driver_number)+'</td><td>'+esc(d.country_code)+'</td></tr>').join("")||'<tr><td colspan="5" class="empty-state">No driver data for this session.</td></tr>';
- $("driverCards").innerHTML=list.map(d=>'<article class="driver-card" data-number="'+esc(d.driver_number)+'" data-acronym="'+esc(d.name_acronym)+'" style="--team:'+col(d.team_colour||palette[d.team_name])+'"><i class="team-stripe"></i><span class="driver-no">#'+esc(d.driver_number)+'</span><h3>'+esc((d.last_name||d.full_name||"Driver").toUpperCase())+'</h3><p>'+esc(d.first_name||"")+' · '+esc(d.team_name||"")+'</p><span class="profile-hint">VIEW DRIVER PROFILE ↗</span></article>').join("")||'<div class="empty-state card-empty">Driver profiles unavailable.</div>';
+ // Driver profile cards are rendered by loadProfiles and are kept separate from live timing refreshes.
  $("teamCards").innerHTML=[...new Set(list.map(d=>d.team_name).filter(Boolean))].sort().map(t=>'<article class="team-card" style="--team:'+col(palette[t])+'"><i class="team-color"></i><div><strong>'+esc(t)+'</strong><span>2026 CONSTRUCTOR</span></div></article>').join("");
 }
 function renderCalendar(list){
@@ -51,7 +51,7 @@ async function loadProfiles(year){
   let [drivers,open]=await Promise.all([jol("/"+year+"/drivers.json?limit=100"),api("/drivers?session_key=latest").catch(()=>[])]);
   let openByCode=new Map(open.map(d=>[d.name_acronym,d]));
   let arr=rows(drivers,"Drivers");
-  $("driverCards").innerHTML=arr.map(d=>{let od=openByCode.get(d.code)||{},team=od.team_name||"Driver profile";return '<article class="driver-card profile-driver" data-id="'+esc(d.driverId)+'" data-code="'+esc(d.code)+'" style="--team:'+col(od.team_colour||palette[team])+'"><i class="team-stripe"></i><span class="driver-no">#'+esc(od.driver_number||d.permanentNumber||"—")+'</span><h3>'+esc(d.familyName)+'</h3><p>'+esc(d.givenName)+' · '+esc(team)+'</p><span class="profile-hint">BIO · CAREER · NATIONALITY ↗</span></article>'}).join("")||'<div class="empty-state card-empty">Driver archive unavailable.</div>';
+  $("driverCards").innerHTML=arr.map(d=>{let od=openByCode.get(d.code)||{},team=od.team_name||"Driver profile",photo=od.headshot_url||"";return '<article class="driver-card profile-driver" data-id="'+esc(d.driverId)+'" data-code="'+esc(d.code)+'" style="--team:'+col(od.team_colour||palette[team])+'">'+(photo?'<img class="driver-photo" loading="lazy" src="'+esc(photo)+'" alt="Portrait of '+esc(d.givenName+" "+d.familyName)+'" onerror="this.remove()">':'<div class="driver-photo-fallback">'+esc(d.code||"F1")+'</div>')+'<i class="team-stripe"></i><span class="driver-no">#'+esc(od.driver_number||d.permanentNumber||"—")+'</span><h3>'+esc(d.familyName)+'</h3><p>'+esc(d.givenName)+' · '+esc(team)+'</p><span class="profile-hint">BIO · CAREER · NATIONALITY ↗</span></article>'}).join("")||'<div class="empty-state card-empty">Driver archive unavailable.</div>';
  }catch(e){$("driverCards").innerHTML='<div class="empty-state card-empty">Driver profiles could not load.</div>'}
 }
 async function showDriver(id,code){
@@ -184,5 +184,7 @@ $("compareBtn").addEventListener("click",compareDrivers);
 $("circuitCards").addEventListener("click",e=>{let b=e.target.closest(".circuit-map-btn");if(b)openCircuitMap(b.dataset.name,b.dataset.lat,b.dataset.lon)});
 $("closeMapModal").addEventListener("click",()=>$("mapModal").close());
 $("closeDriverModal").addEventListener("click",()=>$("driverModal").close());
+$("menuToggle").addEventListener("click",()=>{const open=$("siteNav").classList.toggle("open");$("menuToggle").setAttribute("aria-expanded",String(open));$("menuToggle").textContent=open?"×":"☰"});
+$("siteNav").addEventListener("click",e=>{if(e.target.closest("a")){$("siteNav").classList.remove("open");$("menuToggle").setAttribute("aria-expanded","false");$("menuToggle").textContent="☰"}});
 $("refreshBtn").addEventListener("click",()=>{loadDashboard();toast("Refreshing F1 data feeds…")});
 loadDashboard();if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(loadLive,15000);
