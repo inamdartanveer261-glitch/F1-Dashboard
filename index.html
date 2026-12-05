@@ -15,8 +15,8 @@
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <header class="topbar">
     <a class="brand" href="#" aria-label="Apex home"><span class="brand-mark">A</span><span>APEX<span class="brand-dot">.</span></span></a>
-    <nav class="nav"><a class="active" href="#overview">Overview</a><a href="#drivers">Drivers</a><a href="#calendar">Calendar</a><a href="#teams">Teams</a></nav>
-    <div class="top-actions"><span class="season-pill">2026 SEASON</span><button class="icon-btn" id="refreshBtn" aria-label="Refresh data" title="Refresh data">↻</button></div>
+    <nav class="nav"><a class="active" href="#overview">Overview</a><a href="#live">Live</a><a href="#standings">Standings</a><a href="#drivers">Drivers</a><a href="#calendar">Calendar</a><a href="#teams">Teams</a></nav>
+    <div class="top-actions"><span class="season-pill" id="seasonPill">2026 SEASON</span><button class="icon-btn" id="refreshBtn" aria-label="Refresh data" title="Refresh data">↻</button></div>
   </header>
 
   <main id="overview">
@@ -38,11 +38,11 @@
       <article class="stat-card accent-card"><span class="stat-label">SEASON</span><strong>2026</strong><span class="stat-foot">Formula One World Championship</span></article>
     </section>
 
-    <section class="content-grid">
+    <section class="content-grid" id="live">
       <section class="panel leaderboard-panel">
-        <div class="panel-head"><div><p class="section-kicker">ON TRACK</p><h2>Driver <span class="muted">Leaderboard</span></h2></div><span class="live-tag"><i></i> TIMING</span></div>
+        <div class="panel-head"><div><p class="section-kicker">ON TRACK</p><h2>Driver <span class="muted">Leaderboard</span></h2></div><span class="live-tag" id="timingTag"><i></i> LATEST TIMING</span></div>
         <div class="table-wrap"><table><thead><tr><th>POS</th><th>DRIVER</th><th>TEAM</th><th>NO.</th><th>COUNTRY</th></tr></thead><tbody id="leaderboard"><tr><td colspan="5" class="empty-state">Loading the grid…</td></tr></tbody></table></div>
-        <p class="panel-foot" id="leaderboardFoot">Positions are shown when timing data is available.</p>
+        <p class="panel-foot" id="leaderboardFoot">Waiting for timing feed…</p>
       </section>
       <section class="panel spotlight-panel">
         <div class="panel-head"><div><p class="section-kicker">THE NEXT CHAPTER</p><h2>Race <span class="muted">Weekend</span></h2></div><span class="calendar-icon">▦</span></div>
@@ -60,6 +60,9 @@
 
     <section class="section-heading lower-heading" id="calendar"><div><p class="section-kicker">SAVE THE DATE</p><h2>Race Calendar <span class="muted">/ 04</span></h2></div><span class="section-note">2026 WORLD CHAMPIONSHIP</span></section>
     <section class="calendar-list" id="calendarList"><div class="empty-state">Loading the 2026 calendar…</div></section>
+
+    <section class="section-heading lower-heading" id="standings"><div><p class="section-kicker">WORLD CHAMPIONSHIP</p><h2>Championship <span class="muted">Standings</span></h2></div><label class="season-select-label">SEASON <select id="standingsYear"><option value="2026" selected>2026</option><option value="2025">2025</option></select></label></section>
+    <section class="standings-grid"><article class="panel standings-panel"><div class="panel-head"><div><p class="section-kicker">DRIVERS</p><h2>Drivers <span class="muted">Championship</span></h2></div><span class="standings-source" id="driverStandingsSource">LOADING</span></div><div class="table-wrap"><table><thead><tr><th>POS</th><th>DRIVER</th><th>TEAM</th><th>POINTS</th></tr></thead><tbody id="driverStandings"><tr><td colspan="4" class="empty-state">Loading championship data…</td></tr></tbody></table></div></article><article class="panel standings-panel"><div class="panel-head"><div><p class="section-kicker">CONSTRUCTORS</p><h2>Teams <span class="muted">Championship</span></h2></div><span class="standings-source" id="teamStandingsSource">LOADING</span></div><div class="table-wrap"><table><thead><tr><th>POS</th><th>TEAM</th><th>POINTS</th></tr></thead><tbody id="teamStandings"><tr><td colspan="3" class="empty-state">Loading championship data…</td></tr></tbody></table></div></article></section>
 
     <footer class="footer"><a class="brand" href="#"><span class="brand-mark">A</span><span>APEX<span class="brand-dot">.</span></span></a><p>AN UNOFFICIAL FAN-MADE FORMULA 1 DASHBOARD.</p><span>BUILT FOR THE LOVE OF RACING · <span id="yearNow">2026</span></span></footer>
   </main>
