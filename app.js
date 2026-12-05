@@ -119,17 +119,59 @@ async function loadArchiveResults(){
   $("archiveResults").innerHTML=list.map(r=>'<tr><td>'+esc(r.position)+'</td><td><div class="driver-cell">'+esc(r.Driver?.givenName+" "+r.Driver?.familyName)+'</div></td><td class="team-cell">'+esc(r.Constructor?.name)+'</td><td>'+esc(r.Time?.time||r.status||r.Q3||r.Q2||r.Q1||"—")+'</td><td><strong>'+esc(r.points)+'</strong></td></tr>').join("")||'<tr><td colspan="5" class="empty-state">No classification is available for this round/session.</td></tr>';
  }catch(e){$("archiveResults").innerHTML='<tr><td colspan="5" class="empty-state">Results feed unavailable for this selection.</td></tr>'}
 }
+
+async function populateCompareDrivers(){
+ try{
+  const data=await jol("/2026/drivers.json?limit=100"),list=rows(data,"Drivers");
+  const opts=list.map(d=>'<option value="'+esc(d.driverId)+'">'+esc(d.givenName+" "+d.familyName)+'</option>').join("");
+  $("compareOne").innerHTML='<option value="">Choose driver</option>'+opts;
+  $("compareTwo").innerHTML='<option value="">Choose driver</option>'+opts;
+  if(list.length>1)$("compareTwo").selectedIndex=1;
+ }catch(e){$("compareOutput").innerHTML='<div class="empty-state">Driver comparison data unavailable.</div>'}
+}
+async function careerStats(id){
+ const [r,q,st]=await Promise.all([
+  jol("/drivers/"+encodeURIComponent(id)+"/results.json?limit=1000"),
+  jol("/drivers/"+encodeURIComponent(id)+"/qualifying/1.json?limit=1000").catch(()=>null),
+  jol("/drivers/"+encodeURIComponent(id)+"/driverStandings/1.json?limit=1000").catch(()=>null)
+ ]);
+ const results=rows(r,"Races").flatMap(x=>x.Results||[]);
+ const quals=q?rows(q,"Races").flatMap(x=>x.QualifyingResults||[]):[];
+ const titles=st?rows(st,"DriverStandings"):[];
+ return {starts:results.length,wins:results.filter(x=>x.position==="1").length,podiums:results.filter(x=>["1","2","3"].includes(x.position)).length,points:results.reduce((n,x)=>n+Number(x.points||0),0),poles:quals.filter(x=>x.position==="1").length,fastest:results.filter(x=>x.FastestLap?.rank==="1").length,titles:titles.filter(x=>x.position==="1").length};
+}
+async function compareDrivers(){
+ const id1=$("compareOne").value,id2=$("compareTwo").value;
+ if(!id1||!id2||id1===id2){toast("Choose two different drivers.");return}
+ $("compareOutput").innerHTML='<div class="empty-state">Calculating career records…</div>';
+ try{
+  const [a,b]=await Promise.all([careerStats(id1),careerStats(id2)]);
+  const n1=$("compareOne").selectedOptions[0].textContent,n2=$("compareTwo").selectedOptions[0].textContent;
+  const metrics=[["Race starts","starts"],["Race wins","wins"],["Podiums","podiums"],["Career points","points"],["Pole positions","poles"],["Fastest laps","fastest"],["Season titles","titles"]];
+  const card=(name,data)=>'<article class="compare-driver"><p>CAREER RECORD</p><h3>'+esc(name)+'</h3>'+metrics.map(([label,key])=>'<div class="compare-stat"><span>'+label+'</span><strong>'+data[key]+'</strong></div>').join("")+'</article>';
+  $("compareOutput").innerHTML=card(n1,a)+card(n2,b)+'<p class="compare-note">Totals are calculated from the available historical race, qualifying and championship records.</p>';
+ }catch(e){$("compareOutput").innerHTML='<div class="empty-state">Career records could not be loaded. Try again later.</div>'}
+}
+function openCircuitMap(name,lat,lon){
+ const a=Number(lat),b=Number(lon);
+ if(!Number.isFinite(a)||!Number.isFinite(b)){toast("Circuit coordinates unavailable.");return}
+ const pad=.025;
+ $("mapTitle").textContent=name+" · CIRCUIT LOCATION";
+ $("circuitMap").src="https://www.openstreetmap.org/export/embed.html?bbox="+(b-pad)+"%2C"+(a-pad)+"%2C"+(b+pad)+"%2C"+(a+pad)+"&layer=mapnik&marker="+a+"%2C"+b;
+ $("mapModal").showModal();
+}
+
 async function loadCircuits(year){
  try{
   let data=await jol("/"+year+"/circuits.json?limit=100"),list=rows(data,"Circuits");
-  $("circuitCards").innerHTML=list.map((c,i)=>'<article class="circuit-card"><span class="circuit-round">'+String(i+1).padStart(2,"0")+'</span><p class="section-kicker">'+esc(c.Location?.locality||"RACE CIRCUIT")+'</p><strong>'+esc(c.circuitName)+'</strong><span>'+esc(c.Location?.country)+' · '+esc(c.Location?.lat)+', '+esc(c.Location?.long)+'</span></article>').join("")||'<div class="empty-state">Circuit archive unavailable.</div>';
+  $("circuitCards").innerHTML=list.map((c,i)=>'<article class="circuit-card"><span class="circuit-round">'+String(i+1).padStart(2,"0")+'</span><p class="section-kicker">'+esc(c.Location?.locality||"RACE CIRCUIT")+'</p><strong>'+esc(c.circuitName)+'</strong><span>'+esc(c.Location?.country)+' · '+esc(c.Location?.lat)+', '+esc(c.Location?.long)+'</span><br><button class="circuit-map-btn" data-name="'+esc(c.circuitName)+'" data-lat="'+esc(c.Location?.lat)+'" data-lon="'+esc(c.Location?.long)+'">VIEW MAP ↗</button></article>').join("")||'<div class="empty-state">Circuit archive unavailable.</div>';
  }catch(e){$("circuitCards").innerHTML='<div class="empty-state">Circuit data unavailable.</div>'}
 }
 async function loadDashboard(){
  $("dataStatus").textContent="CONNECTING TO RACE DATA";$("updatedAt").textContent="FETCHING";
  let year=$("standingsYear").value;
  try{let [meetings,drivers]=await Promise.all([api("/meetings?year=2026"),api("/drivers?session_key=latest")]);renderCalendar(meetings);if(drivers.length)renderDrivers(drivers)}catch(e){$("calendarList").innerHTML='<div class="empty-state">Calendar API temporarily unavailable.</div>'}
- await Promise.all([loadLive(),loadStandings(year),loadProfiles("2026"),initHub($("hubYear").value),initResults($("resultsYear").value),loadCircuits("2026")]);
+ await Promise.all([loadLive(),loadStandings(year),loadProfiles("2026"),populateCompareDrivers(),initHub($("hubYear").value),initResults($("resultsYear").value),loadCircuits("2026")]);
  $("yearNow").textContent=new Date().getFullYear();$("seasonPill").textContent="2026 SEASON";
 }
 $("standingsYear").addEventListener("change",e=>loadStandings(e.target.value));
@@ -138,6 +180,9 @@ $("loadSessionBtn").addEventListener("click",loadHubSession);
 $("resultsYear").addEventListener("change",async e=>{await initResults(e.target.value);loadCircuits(e.target.value)});
 $("loadResultsBtn").addEventListener("click",loadArchiveResults);
 $("driverCards").addEventListener("click",e=>{let card=e.target.closest(".profile-driver");if(card)showDriver(card.dataset.id,card.dataset.code)});
+$("compareBtn").addEventListener("click",compareDrivers);
+$("circuitCards").addEventListener("click",e=>{let b=e.target.closest(".circuit-map-btn");if(b)openCircuitMap(b.dataset.name,b.dataset.lat,b.dataset.lon)});
+$("closeMapModal").addEventListener("click",()=>$("mapModal").close());
 $("closeDriverModal").addEventListener("click",()=>$("driverModal").close());
 $("refreshBtn").addEventListener("click",()=>{loadDashboard();toast("Refreshing F1 data feeds…")});
 loadDashboard();if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(loadLive,15000);
