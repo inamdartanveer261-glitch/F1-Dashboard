@@ -8,7 +8,7 @@ const col=v=>"#"+String(v||"ed1c24").replace("#","");
 const dateFmt=v=>{if(!v)return"DATE TBA";let d=new Date(v);return isNaN(d)?"DATE TBA":d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"}).toUpperCase()};
 async function api(path){let r=await fetch(API+path);if(!r.ok)throw Error("OpenF1 "+r.status);return r.json()}
 async function jol(path){let r=await fetch(JOL+path);if(!r.ok)throw Error("Jolpica "+r.status);return r.json()}
-function rows(data,key){return data?.MRData?.StandingsTable?.StandingsLists?.[0]?.[key]||[]}
+function rows(data,key){let mr=data?.MRData||{};let direct=Object.values(mr).find(v=>v&&Array.isArray(v[key]));if(direct)return direct[key];let nested=Object.values(mr).find(v=>v&&Array.isArray(v.StandingsLists));return nested?.StandingsLists?.[0]?.[key]||[]}
 function latestBy(items,key){let m=new Map();items.forEach(x=>{let old=m.get(x[key]);if(!old||new Date(x.date)>new Date(old.date))m.set(x[key],x)});return [...m.values()]}
 function renderDrivers(list,positions=[]){
  activeDrivers=list||[];
