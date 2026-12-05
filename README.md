@@ -12,11 +12,14 @@ A dark, motorsport-inspired Formula 1 fan dashboard for exploring the driver gri
 - **Race control overview** — latest available session, meeting and circuit information.
 - **Live timing panel** — reads the latest OpenF1 session, positions and intervals; refreshes every 15 seconds and labels the feed LIVE only while the session is actually in progress.
 - **Championship standings** — season selector for 2026 and 2025 driver and constructor points.
-- **Driver grid** — driver cards with team colours and numbers.
+- **Driver profiles** — season driver archive with nationality, date of birth, permanent number, biography link and available session portrait/team details.
+- **Race weekend explorer** — choose a season, Grand Prix and session; view session classification, weather observations and race-control messages when the feed contains them.
+- **Results archive** — browse race, qualifying and sprint classifications across seasons from 2018 onward (subject to API coverage).
+- **Circuit guide** — circuit names, locations, countries and coordinates by season.
 - **Constructor overview** — teams represented with their identity colours.
 - **Race calendar** — season schedule and event locations from OpenF1.
 - **Responsive layout** — designed for mobile, tablet and desktop.
-- **Graceful fallback** — sample data keeps the interface usable if the API is unavailable.
+- **Graceful failure states** — unavailable feeds are labelled instead of presenting invented live data.
 - **One-click refresh** — reload the latest available data.
 
 ## 🧰 Built with
@@ -25,7 +28,7 @@ A dark, motorsport-inspired Formula 1 fan dashboard for exploring the driver gri
 - CSS3
 - Vanilla JavaScript
 - [OpenF1 API](https://openf1.org/) for publicly available live/recent timing, sessions and 2026 championship data
-- [Jolpica F1 API](https://api.jolpi.ca/ergast/f1/) for historical season standings
+- [Jolpica F1 API](https://api.jolpi.ca/ergast/f1/) for season standings, driver profiles, race schedules, results, qualifying, sprint and circuit records
 - Google Fonts: Barlow Condensed and DM Sans
 
 ## 🚀 Run locally
@@ -47,14 +50,15 @@ You can also open `index.html` directly in a modern browser. A local server is r
 
 ## 📡 Data notes
 
-APEX fetches session timing and championship data from OpenF1, and season standings from Jolpica where needed. The live badge appears only while the latest session's scheduled time window is active and the timing feed is reachable. Outside a live session, the page clearly labels positions as the latest available timing. Public APIs can be delayed, rate-limited or temporarily unavailable; no third-party fan dashboard can guarantee broadcast-grade live timing. Points update when the data provider publishes the relevant race-session standings.
+APEX combines OpenF1 session data (driver list, positions, session classification, weather and race-control messages) with Jolpica's season archive (driver and constructor standings, driver records, race/qualifying/sprint results and circuits). The live badge is shown only when the session is inside its scheduled time window and fresh position data is present. Outside a live session, the page labels the order as latest available timing. Public/community APIs can be delayed, rate-limited or temporarily unavailable, and some real-time data may not be publicly exposed. This independent fan project is not an official F1 timing product.
 
 ## 🗺️ Roadmap
 
 - [x] Driver championship standings (2026 OpenF1 race-session feed; Jolpica fallback)
 - [x] Constructor championship standings (2026 OpenF1 race-session feed; Jolpica fallback)
 - [x] Historical season selector for 2025 and 2026
-- [ ] Add driver comparison charts
+- [ ] Add driver comparison charts and career statistics
+- [ ] Add lap-by-lap charts, tyre strategy and pit-stop analysis
 - [ ] Add installable PWA support
 
 ## ⚠️ Disclaimer
