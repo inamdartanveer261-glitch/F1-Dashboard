@@ -25,6 +25,33 @@ A dark, motorsport-inspired Formula 1 fan dashboard for exploring the driver gri
 - **Graceful failure states** — unavailable feeds are labelled instead of presenting invented live data.
 - **One-click refresh** — reload the latest available data.
 
+## 🧠 APEX Pitwall & fan tools
+
+- **Pitwall command assistant** — enter natural-language-style commands to find drivers and circuits, jump to sections, open the next-race area, or prepare a driver comparison. It runs locally in the browser; it is not a hosted generative-AI chatbot and does not require an API key.
+- **Personal driver watchlist** — save favourite drivers with one tap. The watchlist is stored in that browser using local storage.
+- **Searchable archives** — filter driver cards and the all-time circuit archive by name, team, city or country.
+- **Historical circuit directory** — loads the full circuit list from Jolpica rather than only the current season's venues.
+- **Installable PWA** — add APEX to a compatible device's home screen. A service worker caches the app shell for basic offline access; live timing, remote APIs and external media still require an internet connection.
+- **Interactive 3D Circuit Lab** — inspect available geographic track centre-lines in a rotatable Three.js scene. Track geometry is sourced from the MIT-licensed bacinger/f1-circuits GeoJSON project. The source does not provide verified elevation profiles, so the 3D scene uses a flat track surface; venues absent from the dataset show an availability message.
+
+### Pitwall examples
+
+- `find Max Verstappen`
+- `compare Lando Norris vs Oscar Piastri`
+- `show driver standings`
+- `open Spa circuit`
+- `next Grand Prix`
+- `show watchlist`
+- `help`
+
+## Data, availability & attribution
+
+APEX is an independent fan project and is not affiliated with Formula 1, FIA, or any racing team. Public data availability can vary by season and provider. Live timing is labelled live only when the OpenF1 session feed indicates that a session is currently in progress and position data is available. Historical championship and circuit records use the Jolpica Ergast-compatible API. The app does not provide paid live video streams or bypass regional/subscription restrictions.
+
+- OpenF1 API: https://openf1.org/
+- Jolpica API: https://github.com/jolpica/jolpica-f1
+- Circuit GeoJSON: https://github.com/bacinger/f1-circuits
+
 ## 🧰 Built with
 
 - HTML5
