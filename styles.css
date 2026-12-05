@@ -369,3 +369,51 @@ img{max-width:100%}
 #telemetryChart{display:block;width:100%;height:180px}
 .telemetry-foot{margin:10px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
 @media(max-width:700px){.telemetry-controls{align-items:stretch;flex-direction:column}.telemetry-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.telemetry-metric strong{font-size:16px}}
+
+/* APEX World Clock */
+.apex-clock-panel{margin-top:25px;max-width:680px;padding:18px 20px;border:1px solid #344154;background:linear-gradient(145deg,#111a27,#090d14 75%);box-shadow:0 18px 55px #0008}
+.apex-clock-top{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.apex-clock-digital{font:800 clamp(30px,5vw,46px)/1 var(--display);letter-spacing:2px;color:#f4f6fa;font-variant-numeric:tabular-nums}
+.apex-clock-date{margin-top:7px;color:#98a5b6;font-size:9px;letter-spacing:1.1px}
+.timezone-picker{display:grid;gap:7px;min-width:190px;color:#9ca9ba;font-size:9px;font-weight:800;letter-spacing:1px}
+.timezone-picker select{max-width:230px;min-height:38px;padding:0 10px;color:#f3f5f8;background:#0a1019;border:1px solid #39475a;font:600 11px var(--body)}
+.apex-clock-bottom{display:flex;align-items:center;gap:22px;margin-top:15px;padding-top:15px;border-top:1px solid #273344}
+.apex-watch{position:relative;flex:0 0 132px;width:132px;height:132px}
+.apex-watch canvas{display:block;width:132px;height:132px}
+.watch-brand{position:absolute;left:0;right:0;top:70px;text-align:center;font:900 9px var(--display);letter-spacing:2px;color:#e8edf5;pointer-events:none}
+.apex-countdown{flex:1;min-width:0}
+.apex-countdown>strong{display:block;margin:6px 0 11px;font:800 17px var(--display);letter-spacing:.5px}
+.countdown-digits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.countdown-digits b{padding:8px 4px;background:#171f2b;border:1px solid #344153;text-align:center;font:800 20px var(--display);font-variant-numeric:tabular-nums}
+.countdown-digits small{display:block;margin-top:2px;color:#9ba7b7;font:700 8px var(--body);letter-spacing:1px}
+.apex-countdown>small{display:block;margin-top:9px;color:#a4afbd;font-size:9px;line-height:1.5}
+.team-card-button{display:flex;align-items:center;gap:14px;width:100%;min-height:120px;text-align:left;cursor:pointer;color:inherit;transition:transform .2s,border-color .2s,background .2s}
+.team-card-button:hover{transform:translateY(-4px);border-color:var(--team);background:#182230}
+.team-logo-art{display:flex;flex:0 0 76px;width:76px;height:76px;align-items:center;justify-content:center;flex-direction:column;position:relative;overflow:hidden;background:linear-gradient(145deg,color-mix(in srgb,var(--team) 24%,#111a25),#080d14);border:1px solid color-mix(in srgb,var(--team) 70%,#435064);box-shadow:inset 0 0 22px color-mix(in srgb,var(--team) 18%,transparent)}
+.team-logo-art:before{content:"";position:absolute;inset:7px;border:1px solid color-mix(in srgb,var(--team) 65%,#536071);transform:skew(-12deg)}
+.team-logo-art b{position:relative;font:900 23px var(--display);letter-spacing:-1px;color:var(--team)}
+.team-logo-art i{position:relative;margin-top:2px;font:800 7px var(--body);letter-spacing:2px;color:#f1f4f8;font-style:normal}
+.team-card-copy{display:grid;gap:6px;min-width:0;flex:1}
+.team-card-copy strong{font:800 18px var(--display)}
+.team-card-copy small{color:#a6b1bf;font-size:10px;line-height:1.4}
+.team-card-copy em{color:var(--team);font:800 9px var(--body);letter-spacing:1px;font-style:normal}
+.team-open{font-size:9px;font-weight:800;letter-spacing:.8px;color:#aab5c3;white-space:nowrap}
+.team-detail-modal{width:min(720px,calc(100vw - 24px))}
+.team-detail-hero{display:flex;align-items:center;gap:18px;padding:20px;background:linear-gradient(120deg,color-mix(in srgb,var(--team) 19%,#101722),#0a0e15);border:1px solid color-mix(in srgb,var(--team) 65%,#303b4c)}
+.team-logo-large{flex-basis:100px;width:100px;height:100px}
+.team-logo-large b{font-size:30px}
+.team-detail-hero h2{margin:4px 0;font:900 30px var(--display)}
+.team-detail-hero p:last-child{margin:0;color:#aab5c3;font-size:11px}
+.team-detail-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0}
+.team-detail-stats div{padding:13px;background:#131c28;border:1px solid #2b3747}
+.team-detail-stats small{display:block;color:#9ba8b8;font-size:8px;letter-spacing:.8px}
+.team-detail-stats b{display:block;margin-top:7px;font:800 22px var(--display)}
+.team-roster-title{margin:18px 0 9px;font:800 15px var(--display)}
+.team-driver-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.team-driver-row{display:flex;align-items:center;gap:10px;padding:12px;background:#121a25;border:1px solid #293546}
+.team-driver-number{font:900 24px var(--display);color:#ff343d}
+.team-driver-row b,.team-driver-row small{display:block}
+.team-driver-row b{font-size:12px}.team-driver-row small{margin-top:3px;color:#9ba8b8;font-size:9px}
+.team-official-link{display:inline-flex;margin-top:15px;padding:12px 15px;background:#e10600;color:white;font-size:10px;font-weight:900;letter-spacing:1px;text-decoration:none}
+.team-detail-note{color:#94a1b1;font-size:9px;line-height:1.6}
+@media(max-width:700px){.apex-clock-panel{padding:14px}.apex-clock-top{align-items:flex-start;flex-direction:column}.timezone-picker{width:100%}.timezone-picker select{max-width:none;width:100%}.apex-clock-bottom{gap:12px}.apex-watch{flex-basis:108px;width:108px;height:108px}.apex-watch canvas{width:108px;height:108px}.watch-brand{top:57px}.apex-countdown>strong{font-size:14px}.countdown-digits{gap:4px}.countdown-digits b{font-size:16px;padding:7px 2px}.team-card-button{gap:10px;min-height:100px;padding:12px}.team-logo-art{flex-basis:60px;width:60px;height:60px}.team-card-copy strong{font-size:16px}.team-open{display:none}.team-detail-stats{grid-template-columns:1fr}.team-driver-list{grid-template-columns:1fr}}
