@@ -23,7 +23,7 @@ function renderDrivers(list,positions=[],intervals=[],laps=[]){
   return '<tr><td>'+(pos.get(d.driver_number)||"—")+'</td><td><div class="driver-cell"><i class="team-stripe" style="--team:'+col(d.team_colour||palette[d.team_name])+'"></i>'+esc(d.name_acronym||"DRV")+'<span class="driver-code">'+esc(d.full_name)+'</span></div></td><td class="team-cell">'+esc(d.team_name)+'</td><td>'+esc(gapText)+'</td><td>'+esc(lapText)+'</td><td>'+esc(lap.lap_number||"—")+'</td></tr>';
  }).join("")||'<tr><td colspan="6" class="empty-state">No driver data for this session.</td></tr>';
  // Driver profile cards are rendered by loadProfiles and are kept separate from live timing refreshes.
- $("teamCards").innerHTML=[...new Set(list.map(d=>d.team_name).filter(Boolean))].sort().map(t=>'<article class="team-card" style="--team:'+col(palette[t])+'"><i class="team-color"></i><div><strong>'+esc(t)+'</strong><span>2026 CONSTRUCTOR</span></div></article>').join("");
+ if(typeof renderApexTeams==="function")renderApexTeams();
 }
 
 async function renderF1Home(sorted){
@@ -45,7 +45,7 @@ function renderCalendar(list){
  renderF1Home(sorted);
  $("calendarList").innerHTML=sorted.map((r,i)=>'<div class="calendar-row"><span class="calendar-round">'+String(i+1).padStart(2,"0")+'</span><strong class="calendar-event">'+esc(r.meeting_name||"Grand Prix")+'</strong><span class="calendar-country">'+esc(r.location||r.country_name||"")+'</span><span class="calendar-date">'+dateFmt(r.date_start)+'</span></div>').join("")||'<div class="empty-state">No calendar events returned.</div>';
  let now=Date.now(),next=sorted.find(r=>new Date(r.date_end||r.date_start).getTime()>=now)||sorted[sorted.length-1];
- if(next&&window.apexSetNextGrandPrix)window.apexSetNextGrandPrix(next.meeting_name||"NEXT GRAND PRIX",next.date_start);
+ if(next&&window.apexSetNextGrandPrix){api("/sessions?meeting_key="+next.meeting_key).then(ss=>{const race=ss.find(x=>/^race$/i.test(x.session_name||""));window.apexSetNextGrandPrix(next.meeting_name||"NEXT GRAND PRIX",race?.date_start||next.date_start)}).catch(()=>window.apexSetNextGrandPrix(next.meeting_name||"NEXT GRAND PRIX",next.date_start));}
  if(next){$("nextRaceName").textContent=next.meeting_name||"Grand Prix";$("nextRaceLocation").textContent=[next.location,next.country_name].filter(Boolean).join(" · ");$("nextRaceDate").textContent=dateFmt(next.date_start);$("nextRound").textContent="ROUND "+String(sorted.indexOf(next)+1).padStart(2,"0")}
 }
 function paintDriverStandings(a){$("driverStandings").innerHTML=a.map(r=>{let d=r.Driver||{},c=r.Constructors?.[0]||{};return '<tr><td>'+esc(r.position)+'</td><td><div class="driver-cell"><i class="team-stripe" style="--team:'+col(palette[c.name])+'"></i>'+esc((d.givenName||"")+" "+(d.familyName||""))+'<span class="driver-code">'+esc(d.code)+'</span></div></td><td class="team-cell">'+esc(c.name)+'</td><td><strong>'+esc(r.points)+'</strong></td></tr>'}).join("")||'<tr><td colspan="4" class="empty-state">Standings unavailable.</td></tr>'}
@@ -483,7 +483,7 @@ loadApexTeams();
  const $=id=>document.getElementById(id);if(!$("apexClockCanvas"))return;
  const select=$("apexTimezone"),canvas=$("apexClockCanvas"),ctx=canvas.getContext("2d");
  const zones=(typeof Intl.supportedValuesOf==="function"?Intl.supportedValuesOf("timeZone"):["Asia/Kolkata","UTC","Europe/London","Europe/Paris","America/New_York","America/Los_Angeles","Asia/Tokyo","Asia/Singapore","Australia/Sydney"]);
- if(!zones.includes("Asia/Kolkata"))zones.unshift("Asia/Kolkata");
+ if(!zones.includes("Asia/Kolkata"))zones.unshift("Asia/Kolkata");if(!zones.includes("UTC"))zones.unshift("UTC");if(!zones.includes("Asia/Dubai"))zones.push("Asia/Dubai");
  const labels={"Asia/Kolkata":"India Standard Time (IST)","UTC":"UTC","Asia/Dubai":"Dubai","Asia/Singapore":"Singapore","Asia/Tokyo":"Tokyo","Europe/London":"London","Europe/Paris":"Paris","America/New_York":"New York","America/Los_Angeles":"Los Angeles","Australia/Sydney":"Sydney"};
  select.innerHTML=zones.map(z=>'<option value="'+z+'">'+(labels[z]||z.replace(/_/g," "))+'</option>').join("");
  select.value="Asia/Kolkata";
