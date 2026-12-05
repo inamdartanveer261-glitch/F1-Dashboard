@@ -139,3 +139,9 @@ main{width:100%;max-width:1184px;box-sizing:border-box}
 @media(max-width:850px){.drivers-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.drivers-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.driver-card{min-height:235px;padding:11px}.driver-card .driver-photo,.driver-card .driver-photo-fallback{width:calc(100% + 22px);height:150px;flex-basis:150px;margin:-11px -11px 11px}.driver-card .driver-no{top:163px;right:9px}.driver-card .team-stripe{top:150px}.driver-card h3{font-size:19px}.driver-heading{align-items:start}.driver-heading .season-select-label{font-size:8px}.driver-heading select{max-width:120px}}
 @media(max-width:390px){.driver-card .driver-photo,.driver-card .driver-photo-fallback{height:125px;flex-basis:125px}.driver-card .driver-no{top:138px}.driver-card .team-stripe{top:125px}}
+
+.driver-card .driver-photo{position:relative;z-index:1}
+.driver-card .driver-photo-fallback{position:relative;z-index:0}
+.driver-heading .season-select-label{display:flex;align-items:center;gap:9px}
+#driverSeason{min-width:105px;background:#171d27;color:#f4f6f8;border:1px solid #465264;padding:9px 26px 9px 10px;font:700 12px var(--font);cursor:pointer}
+#driverSeason:focus{outline:2px solid var(--red);outline-offset:2px}
