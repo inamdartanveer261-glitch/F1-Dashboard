@@ -123,3 +123,19 @@
 .rail-copy{font-size:11px;line-height:1.7;color:#a0aab8;margin:6px 0 16px}
 @media(max-width:700px){.f1-home{padding:13px;margin-top:20px}.f1-home-head{align-items:start;gap:10px}.f1-home-head h2{font-size:25px}.f1-home-badge{font-size:7px}.f1-feature{min-height:160px;padding:17px;align-items:start;flex-direction:column}.f1-feature:after{font-size:140px;right:2%;top:0}.feature-action{margin-top:8px}.f1-quick-grid{grid-template-columns:1fr 1fr}.f1-content-rails{grid-template-columns:1fr}}
 @media(max-width:390px){.f1-quick-grid{grid-template-columns:1fr}}
+
+main{width:100%;max-width:1184px;box-sizing:border-box}
+.drivers-grid{width:100%;grid-template-columns:repeat(4,minmax(0,1fr))}
+.driver-heading{display:flex;justify-content:space-between;align-items:end;gap:14px}
+.driver-grid-note{font-size:9px;letter-spacing:1.4px;color:#8792a1;margin:-6px 0 12px;font-weight:700}
+.driver-card{min-width:0;padding:14px;min-height:260px;display:flex;flex-direction:column}
+.driver-card .driver-photo,.driver-card .driver-photo-fallback{width:calc(100% + 28px);height:180px;flex:0 0 180px;object-fit:cover;object-position:center 18%;display:block;margin:-14px -14px 12px;background:linear-gradient(135deg,#252e3c,#111720)}
+.driver-card .driver-photo-fallback{display:grid;place-items:center;font:900 52px var(--display);color:#5d6a7d}
+.driver-card .driver-no{top:194px;right:12px;padding:4px 7px;background:rgba(8,12,18,.75);z-index:2}
+.driver-card h3{font-size:22px}
+.driver-card p{font-size:10px}
+.driver-card .profile-hint{margin-top:auto;padding-top:12px}
+.driver-card .team-stripe{height:3px;position:absolute;top:180px;left:0;right:0;margin:0}
+@media(max-width:850px){.drivers-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.drivers-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.driver-card{min-height:235px;padding:11px}.driver-card .driver-photo,.driver-card .driver-photo-fallback{width:calc(100% + 22px);height:150px;flex-basis:150px;margin:-11px -11px 11px}.driver-card .driver-no{top:163px;right:9px}.driver-card .team-stripe{top:150px}.driver-card h3{font-size:19px}.driver-heading{align-items:start}.driver-heading .season-select-label{font-size:8px}.driver-heading select{max-width:120px}}
+@media(max-width:390px){.driver-card .driver-photo,.driver-card .driver-photo-fallback{height:125px;flex-basis:125px}.driver-card .driver-no{top:138px}.driver-card .team-stripe{top:125px}}
