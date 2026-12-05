@@ -95,28 +95,62 @@ async function circuitPage(){
  if(list[0]){document.getElementById('trackTitle').textContent=list[0].circuitName;document.getElementById('trackMeta').textContent=list[0].Location.locality+', '+list[0].Location.country+' · CGI preview';drawCircuit3D(list[0])}
 }
 document.getElementById('menuBtn')
+let circuitRenderer=null,circuitToken=0;
+async function getOSMCircuit(track){
+ const loc=track.Location||{},lat=Number(loc.lat),lon=Number(loc.long);
+ if(!Number.isFinite(lat)||!Number.isFinite(lon))return null;
+ const q='[out:json][timeout:18];(way(around:4500,'+lat+','+lon+')["highway"="raceway"];way(around:4500,'+lat+','+lon+')["leisure"="track"];way(around:4500,'+lat+','+lon+')["sport"="motor"];);out geom;';
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),20000);
+ try{
+  const res=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q),{signal:ctl.signal});
+  if(!res.ok)throw Error('OpenStreetMap '+res.status);
+  const json=await res.json(),ways=(json.elements||[]).filter(x=>x.type==='way'&&x.geometry&&x.geometry.length>12);
+  ways.sort((a,b)=>b.geometry.length-a.geometry.length);
+  const way=ways[0];if(!way)return null;
+  const cos=Math.cos(lat*Math.PI/180),pts=way.geometry.map(p=>({x:(p.lon-lon)*111320*cos*.035,z:-(p.lat-lat)*111320*.035}));
+  if(pts.length<12)return null;
+  return {pts,closed:Math.hypot(pts[0].x-pts[pts.length-1].x,pts[0].z-pts[pts.length-1].z)<2,source:'OpenStreetMap mapped raceway geometry'};
+ }catch(e){console.warn('OSM geometry unavailable',e);return null}finally{clearTimeout(timer)}
+}
+function approximateCircuit(track){
+ let seed=String(track.circuitId||track.circuitName||'apex').split('').reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
+ const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ const n=18+Math.floor(rand()*7),pts=[];
+ for(let i=0;i<n;i++){const a=i/n*Math.PI*2,rx=8+rand()*4,ry=5+rand()*3,w=.82+rand()*.34;pts.push({x:Math.cos(a)*rx*w,z:Math.sin(a)*ry*w})}
+ return {pts,closed:true,source:'Approximate preview — mapped circuit path unavailable'};
+}
 async function drawCircuit3D(track){
  const host=document.getElementById('track3d');if(!host)return;
+ const token=++circuitToken;if(circuitRenderer){circuitRenderer.dispose();circuitRenderer=null}
+ host.innerHTML='<div class="track-loading">LOADING CIRCUIT GEOMETRY…</div>';
  try{
   const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
-  if(!document.body.contains(host))return;host.innerHTML='';
+  const geometry=await getOSMCircuit(track);if(token!==circuitToken||!document.body.contains(host))return;
+  const data=geometry||approximateCircuit(track),loc=track.Location||{};host.innerHTML='';
   const scene=new T.Scene();scene.background=new T.Color(0x090a10);
-  const camera=new T.PerspectiveCamera(45,host.clientWidth/Math.max(1,host.clientHeight),.1,120);
-  const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(host.clientWidth,host.clientHeight);host.appendChild(renderer.domElement);
-  scene.add(new T.HemisphereLight(0xb7caff,0x171722,2));const light=new T.DirectionalLight(0xffffff,2);light.position.set(8,16,12);scene.add(light);
-  const ground=new T.Mesh(new T.PlaneGeometry(70,70),new T.MeshStandardMaterial({color:0x11131a}));ground.rotation.x=-Math.PI/2;ground.position.y=-.4;scene.add(ground);
-  scene.add(new T.GridHelper(60,36,0x3a3d4a,0x242632));
-  const pts=[];for(let i=0;i<20;i++){const a=i/20*Math.PI*2,w=1+.22*Math.sin(3*a)+.12*Math.cos(5*a);pts.push(new T.Vector3(Math.cos(a)*10*w,0,Math.sin(a)*7*w))}
-  const path=new T.CatmullRomCurve3(pts,true,'catmullrom',.25);
-  const road=new T.Mesh(new T.TubeGeometry(path,360,.78,12,true),new T.MeshStandardMaterial({color:0x3b414b,roughness:.9}));road.position.y=.05;scene.add(road);
-  const neon=new T.Mesh(new T.TubeGeometry(path,360,.84,12,true),new T.MeshBasicMaterial({color:0xe10600,transparent:true,opacity:.32}));neon.position.y=.1;scene.add(neon);
-  const edge=new T.Mesh(new T.TubeGeometry(path,360,.045,6,true),new T.MeshBasicMaterial({color:0xff716b}));edge.position.y=.82;scene.add(edge);
-  for(let i=0;i<36;i++){const p=path.getPointAt(i/36),kerb=new T.Mesh(new T.BoxGeometry(.14,.16,.55),new T.MeshBasicMaterial({color:i%2?0xffffff:0xe10600}));kerb.position.set(p.x,.15,p.z);kerb.lookAt(path.getPointAt((i+.2)/36));scene.add(kerb)}
-  const start=path.getPointAt(0),car=new T.Mesh(new T.BoxGeometry(.38,.2,.8),new T.MeshStandardMaterial({color:0xe10600,metalness:.5,roughness:.3,emissive:0x400000}));car.position.set(start.x,.6,start.z);scene.add(car);
-  let drag=false,lx=0,ly=0,spin=0,zoom=1;host.onpointerdown=e=>{drag=true;lx=e.clientX;ly=e.clientY;host.setPointerCapture(e.pointerId)};host.onpointerup=()=>drag=false;host.onpointermove=e=>{if(!drag)return;spin+=(e.clientX-lx)*.008;ly=e.clientY;lx=e.clientX};host.onwheel=e=>{zoom=Math.max(.7,Math.min(1.7,zoom+e.deltaY*.001));e.preventDefault()};
-  let raf;function animate(){if(!document.body.contains(host)){cancelAnimationFrame(raf);renderer.dispose();return}raf=requestAnimationFrame(animate);const t=performance.now()*.0002;camera.position.set(Math.sin(t+spin)*25*zoom,17*zoom,Math.cos(t+spin)*25*zoom);camera.lookAt(0,0,0);car.position.y=.55+Math.sin(performance.now()*.004)*.1;renderer.render(scene,camera)}animate();
-  const resize=new ResizeObserver(()=>{if(!document.body.contains(host))return;camera.aspect=host.clientWidth/Math.max(1,host.clientHeight);camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight)});resize.observe(host);
- }catch(err){host.innerHTML='<div class="notice">3D preview unavailable in this browser. Please reload or enable WebGL.</div>';console.error(err)}
+  const camera=new T.PerspectiveCamera(42,host.clientWidth/Math.max(1,host.clientHeight),.1,300);
+  const renderer=new T.WebGLRenderer({antialias:true});circuitRenderer=renderer;renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(host.clientWidth,host.clientHeight);host.appendChild(renderer.domElement);
+  scene.add(new T.HemisphereLight(0xc7d8ff,0x171722,2.1));const light=new T.DirectionalLight(0xffffff,2.2);light.position.set(10,22,14);scene.add(light);
+  const ground=new T.Mesh(new T.PlaneGeometry(100,100),new T.MeshStandardMaterial({color:0x11131a,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.45;scene.add(ground);scene.add(new T.GridHelper(80,40,0x353846,0x20232d));
+  const points=data.pts.map(p=>new T.Vector3(p.x,0,p.z)),path=new T.CatmullRomCurve3(points,data.closed,'catmullrom',.18),segments=Math.max(240,points.length*18);
+  const road=new T.Mesh(new T.TubeGeometry(path,segments,.72,12,data.closed),new T.MeshStandardMaterial({color:0x3d424c,roughness:.88,metalness:.12}));road.position.y=.08;scene.add(road);
+  const glow=new T.Mesh(new T.TubeGeometry(path,segments,.78,10,data.closed),new T.MeshBasicMaterial({color:0xe10600,transparent:true,opacity:.23}));glow.position.y=.1;scene.add(glow);
+  const line=new T.Mesh(new T.TubeGeometry(path,segments,.035,5,data.closed),new T.MeshBasicMaterial({color:0xff7770}));line.position.y=.79;scene.add(line);
+  for(let i=0;i<Math.min(90,segments/5);i++){const t=i/Math.min(90,segments/5),p=path.getPointAt(t),p2=path.getPointAt(Math.min(.999,t+.004)),kerb=new T.Mesh(new T.BoxGeometry(.17,.13,.48),new T.MeshBasicMaterial({color:i%2?0xffffff:0xe10600}));kerb.position.set(p.x,.15,p.z);kerb.lookAt(p2);scene.add(kerb)}
+  const car=new T.Group(),body=new T.Mesh(new T.BoxGeometry(.52,.2,1.15),new T.MeshStandardMaterial({color:0xe10600,metalness:.45,roughness:.3,emissive:0x3b0000}));car.add(body);
+  const cockpit=new T.Mesh(new T.BoxGeometry(.28,.18,.42),new T.MeshStandardMaterial({color:0x151923,metalness:.5}));cockpit.position.y=.16;car.add(cockpit);
+  const wing=new T.Mesh(new T.BoxGeometry(.95,.07,.16),new T.MeshStandardMaterial({color:0x17171d}));wing.position.z=.55;car.add(wing);
+  const first=path.getPointAt(0);car.position.set(first.x,.55,first.z);scene.add(car);
+  let drag=false,lx=0,spin=0,zoom=1.1;
+  host.onpointerdown=e=>{drag=true;lx=e.clientX;host.setPointerCapture(e.pointerId)};host.onpointerup=()=>drag=false;host.onpointercancel=()=>drag=false;
+  host.onpointermove=e=>{if(drag){spin+=(e.clientX-lx)*.009;lx=e.clientX}};
+  host.onwheel=e=>{zoom=Math.max(.55,Math.min(2.2,zoom+e.deltaY*.001));e.preventDefault()};
+  const reset=document.createElement('button');reset.className='btn';reset.textContent='RESET VIEW';reset.style.cssText='position:absolute;right:12px;top:12px;z-index:2';reset.onclick=()=>{spin=0;zoom=1.1};host.appendChild(reset);
+  const badge=document.createElement('div');badge.style.cssText='position:absolute;left:12px;bottom:12px;z-index:2;background:#09090ddd;border:1px solid #555;padding:7px 10px;color:#ddd;font-size:11px;max-width:85%';badge.textContent=data.source;host.appendChild(badge);
+  let raf;function animate(){if(token!==circuitToken||!document.body.contains(host)){cancelAnimationFrame(raf);return}raf=requestAnimationFrame(animate);const t=performance.now()*.000035,cp=path.getPointAt(t%1),ahead=path.getPointAt((t+.002)%1),orbit=performance.now()*.00016;camera.position.set(Math.sin(orbit+spin)*28*zoom,18*zoom,Math.cos(orbit+spin)*28*zoom);camera.lookAt(0,0,0);car.position.set(cp.x,.58,cp.z);car.lookAt(ahead.x,.58,ahead.z);renderer.render(scene,camera)}animate();
+  const resize=new ResizeObserver(()=>{if(token!==circuitToken||!host.clientWidth)return;camera.aspect=host.clientWidth/Math.max(1,host.clientHeight);camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight)});resize.observe(host);
+  const meta=document.getElementById('trackMeta');if(meta)meta.textContent=(loc.locality||'')+', '+(loc.country||'')+' · '+data.source;
+ }catch(err){if(token===circuitToken)host.innerHTML='<div class="notice">Could not load 3D track. Check your connection and WebGL, then select the circuit again.</div>';console.error(err)}
 }
 document.getElementById('menuBtn').onclick=()=>nav.classList.toggle('open');window.addEventListener('hashchange',render);window.addEventListener('DOMContentLoaded',render);if(!location.hash)location.hash='#/';
 })();
@@ -254,10 +288,10 @@ async function saveProfile(u){if(!db||!u)return;await db.collection('users').doc
 function open(){modal.classList.add('show')}function close(){modal.classList.remove('show')}
 const btn=document.createElement('button');btn.id='apexAccountBtn';btn.type='button';btn.textContent='ACCOUNT';btn.onclick=open;const nav=document.getElementById('nav');if(nav)nav.appendChild(btn);else document.querySelector('.bar')?.appendChild(btn);
 $('apexAuthClose').onclick=close;modal.addEventListener('click',e=>{if(e.target===modal)close()});
-$('apexCreate').onclick=async()=>{if(!auth){say('Firebase setup required. Enable Email/Password sign-in in Firebase Console first.');return}try{const c=await auth.createUserWithEmailAndPassword(email(),pass());if($('apexAuthName').value.trim())await c.user.updateProfile({displayName:$('apexAuthName').value.trim()});await saveProfile(c.user);await c.user.sendEmailVerification();say('Account created! Please verify your email.',false)}catch(e){say(friendly(e))}};
-$('apexLogin').onclick=async()=>{if(!auth){say('Real login is not active until the site owner configures Firebase.');return}try{await auth.signInWithEmailAndPassword(email(),pass());say('Signed in successfully.',false)}catch(e){say(friendly(e))}};
+$('apexCreate').onclick=async()=>{if(!auth){say('Firebase project configuration has not been added to this website yet. The owner must create a Firebase project, paste its Web App config into index.html, and enable Email/Password sign-in.');return}try{const c=await auth.createUserWithEmailAndPassword(email(),pass());if($('apexAuthName').value.trim())await c.user.updateProfile({displayName:$('apexAuthName').value.trim()});await saveProfile(c.user);await c.user.sendEmailVerification();say('Account created! Please verify your email.',false)}catch(e){say(friendly(e))}};
+$('apexLogin').onclick=async()=>{if(!auth){say('Real login is unavailable until the site owner adds the Firebase Web App config and enables the selected sign-in provider.');return}try{await auth.signInWithEmailAndPassword(email(),pass());say('Signed in successfully.',false)}catch(e){say(friendly(e))}};
 $('apexForgot').onclick=async()=>{if(!auth){say('Password reset becomes available after Firebase setup.');return}if(!email()){say('Enter your email address first.');return}try{await auth.sendPasswordResetEmail(email());say('Password reset email sent. Check inbox and spam.',false)}catch(e){say(friendly(e))}};
-async function oauth(kind){if(!auth){say('OAuth needs Firebase setup plus enabled Google/GitHub provider credentials.');return}try{const p=kind==='google'?new firebase.auth.GoogleAuthProvider():new firebase.auth.GithubAuthProvider();await auth.signInWithPopup(p)}catch(e){say(friendly(e))}}
+async function oauth(kind){if(!auth){say('Google/GitHub login needs the Firebase Web App config, enabled provider, and OAuth credentials.');return}try{const p=kind==='google'?new firebase.auth.GoogleAuthProvider():new firebase.auth.GithubAuthProvider();await auth.signInWithPopup(p)}catch(e){say(friendly(e))}}
 $('apexGoogle').onclick=()=>oauth('google');$('apexGithub').onclick=()=>oauth('github');$('apexSignOut').onclick=()=>auth?.signOut();
 if(configured&&window.firebase){try{firebase.initializeApp(cfg);auth=firebase.auth();db=firebase.firestore();auth.onAuthStateChanged(async u=>{btn.textContent=u?'MY ACCOUNT':'ACCOUNT';$('apexSignOut').hidden=!u;if(u){try{await saveProfile(u)}catch(e){say('Signed in, but cloud profile sync failed. Check Firestore security rules.')}}});say('Account service connected. Sign up or log in.',false)}catch(e){say('Firebase configuration error: '+e.message)}}else{say('Setup required: add Firebase web config, enable Email/Password + Google + GitHub providers, and configure Firestore rules.')}
 window.apexAccountSetup={firebaseConfigTemplate:cfg,openAccount:open};
