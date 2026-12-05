@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261205-apex6">
+  <link rel="stylesheet" href="styles.css?v=20261205-apex7">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -29,6 +29,13 @@
         <div class="eyebrow"><span class="eyebrow-line"></span> THE WORLD OF FORMULA 1</div>
         <h1>BUILT FOR<br><span>THE LIMIT.</span></h1>
         <p class="hero-sub">The grid. The glory. Every millisecond.<br>Your race weekend starts here.</p>
+        <section class="apex-clock-panel" aria-label="APEX world clock and next Grand Prix countdown">
+          <div class="apex-clock-top"><div><p class="section-kicker">APEX WORLD CLOCK</p><div class="apex-clock-digital" id="apexClockDigital">--:--:--</div><div class="apex-clock-date" id="apexClockDate">LOADING LOCAL TIME</div></div>
+          <label class="timezone-picker">TIME ZONE<select id="apexTimezone" aria-label="Choose clock time zone"></select></label></div>
+          <div class="apex-clock-bottom"><div class="apex-watch" aria-label="Analog APEX watch"><canvas id="apexClockCanvas" width="260" height="260"></canvas><span class="watch-brand">APEX</span></div>
+            <div class="apex-countdown"><span class="feature-label">NEXT GRAND PRIX · RACE START</span><strong id="apexNextGpName">CALCULATING GRID</strong><div class="countdown-digits" id="apexCountdown"><b>--<small>DAYS</small></b><b>--<small>HRS</small></b><b>--<small>MIN</small></b><b>--<small>SEC</small></b></div><small id="apexNextGpDate">Waiting for the 2026 calendar…</small></div>
+          </div>
+        </section>
         <div class="hero-meta"><span class="live-dot"></span><span id="dataStatus">CONNECTING TO RACE CONTROL</span><span class="meta-divider">/</span><span id="updatedAt">WAITING FOR DATA</span></div>
       </div>
       <div class="hero-art" aria-hidden="true"><div class="speed-lines"></div><div class="hero-number">01</div><div class="hero-orbit orbit-a"></div><div class="hero-orbit orbit-b"></div><div class="hero-car">F1</div><div class="hero-caption">PRECISION<br>IS EVERYTHING</div></div>
@@ -88,8 +95,8 @@
     <section class="section-heading lower-heading" id="compare"><div><p class="section-kicker">HEAD-TO-HEAD</p><h2>Driver <span class="muted">Comparison</span></h2></div><span class="section-note">CAREER RECORD · STATISTICS</span></section>
 <section class="panel compare-panel"><div class="compare-controls"><label>DRIVER ONE<select id="compareOne"><option value="">Choose driver</option></select></label><span class="versus">VS</span><label>DRIVER TWO<select id="compareTwo"><option value="">Choose driver</option></select></label><button class="action-btn" id="compareBtn">COMPARE ↗</button></div><div class="compare-grid" id="compareOutput"><div class="empty-state">Choose two drivers to compare career records.</div></div></section>
 <section class="section-heading lower-heading" id="results"><div><p class="section-kicker">RACE ARCHIVE</p><h2>Results <span class="muted">Explorer</span></h2></div><label class="season-select-label">SEASON <select id="resultsYear"><option>2026</option><option>2025</option><option>2024</option><option>2023</option><option>2022</option><option>2021</option><option>2020</option><option>2019</option><option>2018</option></select></label></section><section class="results-controls panel"><label>GRAND PRIX<select id="resultRound"><option value="">Loading results…</option></select></label><label>CLASSIFICATION<select id="resultType"><option value="results">Race</option><option value="qualifying">Qualifying</option><option value="sprint">Sprint</option></select></label><button class="action-btn" id="loadResultsBtn">SHOW RESULTS ↗</button></section><section class="panel detail-panel"><div class="table-wrap"><table><thead><tr><th>POS</th><th>DRIVER</th><th>TEAM</th><th>TIME / GAP</th><th>POINTS</th></tr></thead><tbody id="archiveResults"><tr><td colspan="5" class="empty-state">Choose a season and Grand Prix.</td></tr></tbody></table></div></section>
-    <section class="section-heading lower-heading" id="teams"><div><p class="section-kicker">CONSTRUCTORS</p><h2>The Teams <span class="muted">/ 03</span></h2></div><span class="section-note">TEN TEAMS. ONE WORLD TITLE.</span></section>
-    <section class="teams-grid" id="teamCards"><div class="empty-state card-empty">Team data will appear here.</div></section>
+    <section class="section-heading lower-heading" id="teams"><div><p class="section-kicker">CONSTRUCTORS</p><h2>The Teams <span class="muted">/ 03</span></h2><p class="standings-caption">Explore every 2026 constructor, its driver line-up and championship record.</p></div><span class="section-note">11 TEAMS · ONE WORLD TITLE</span></section>
+    <section class="teams-grid" id="teamCards"><div class="empty-state card-empty">Loading constructor profiles…</div></section>
 
     <section class="section-heading lower-heading" id="circuits"><div><p class="section-kicker">TRACK GUIDE</p><h2>Grand Prix <span class="muted">Circuits</span></h2></div><span class="section-note">CIRCUIT HISTORY & LOCATION</span></section><div class="archive-tools circuit-tools"><input id="circuitSearch" type="search" placeholder="Search any current or historic Grand Prix circuit…" aria-label="Search circuits"><span id="circuitCount" class="archive-count">LOADING CIRCUITS</span></div><section class="circuits-grid" id="circuitCards"><div class="empty-state card-empty">Loading circuit archive…</div></section>
     <section class="section-heading lower-heading" id="calendar"><div><p class="section-kicker">SAVE THE DATE</p><h2>Race Calendar <span class="muted">/ 04</span></h2></div><span class="section-note">2026 WORLD CHAMPIONSHIP</span></section>
@@ -114,9 +121,9 @@
 <section class="news-grid"><a class="news-card" href="https://www.formula1.com/en/latest/all.html" target="_blank" rel="noopener"><span>OFFICIAL FORMULA 1</span><strong>Latest F1 News</strong><p>Race weekend reports, driver interviews, team updates and features.</p><b>READ ON FORMULA1.COM ↗</b></a><a class="news-card" href="https://www.fia.com/news" target="_blank" rel="noopener"><span>FIA NEWSROOM</span><strong>FIA Updates</strong><p>Official announcements, race documents and motorsport news.</p><b>READ ON FIA.COM ↗</b></a><a class="news-card" href="https://www.bbc.com/sport/formula1" target="_blank" rel="noopener"><span>BBC SPORT</span><strong>F1 Coverage</strong><p>Independent reporting, analysis and Formula 1 coverage.</p><b>READ ON BBC SPORT ↗</b></a></section>
 <footer class="footer"><a class="brand" href="#"><span class="brand-mark">A</span><span>APEX<span class="brand-dot">.</span></span></a><p>AN UNOFFICIAL FAN-MADE FORMULA 1 DASHBOARD.</p><span>BUILT FOR THE LOVE OF RACING · <span id="yearNow">2026</span></span><small class="legal-note">Unofficial independent fan project. Not affiliated with Formula 1, FIA or any team. All third-party images and marks belong to their respective owners.</small></footer>
   </main>
-  <div class="toast" id="toast" role="status"></div><dialog class="driver-modal" id="mapModal"><button class="modal-close" id="closeMapModal" aria-label="Close">×</button><h2 id="mapTitle">Circuit Map</h2><iframe id="circuitMap" title="Circuit location map" loading="lazy" referrerpolicy="no-referrer"></iframe></dialog><dialog class="driver-modal circuit-detail-modal" id="circuitDetailModal"><button class="modal-close" id="closeCircuitDetail" aria-label="Close">×</button><div id="circuitDetailBody"></div></dialog><dialog class="driver-modal" id="driverModal"><button class="modal-close" id="closeDriverModal" aria-label="Close">×</button><div id="driverModalBody"></div></dialog>
-  <script src="app.js?v=20261205-apex6"></script>
-  <script src="circuits3d.js?v=20261205-apex6"></script>
-  <script src="assistant.js?v=20261205-apex6"></script>
+  <div class="toast" id="toast" role="status"></div><dialog class="driver-modal" id="mapModal"><button class="modal-close" id="closeMapModal" aria-label="Close">×</button><h2 id="mapTitle">Circuit Map</h2><iframe id="circuitMap" title="Circuit location map" loading="lazy" referrerpolicy="no-referrer"></iframe></dialog><dialog class="driver-modal circuit-detail-modal" id="circuitDetailModal"><button class="modal-close" id="closeCircuitDetail" aria-label="Close">×</button><div id="circuitDetailBody"></div></dialog><dialog class="driver-modal" id="driverModal"><button class="modal-close" id="closeDriverModal" aria-label="Close">×</button><div id="driverModalBody"></div></dialog><dialog class="driver-modal team-detail-modal" id="teamDetailModal"><button class="modal-close" id="closeTeamDetail" aria-label="Close">×</button><div id="teamDetailBody"></div></dialog>
+  <script src="app.js?v=20261205-apex7"></script>
+  <script src="circuits3d.js?v=20261205-apex7"></script>
+  <script src="assistant.js?v=20261205-apex7"></script>
 </body>
 </html>
