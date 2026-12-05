@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b10">
+  <meta name="description" content="A modern Formula 1 fan dashboard for drivers, teams, race weekends and results.">
+  <title>APEX — Formula 1 Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Apex home"><span class="brand-mark">A</span><span>APEX<span class="brand-dot">.</span></span></a>
+    <nav class="nav"><a class="active" href="#overview">Overview</a><a href="#drivers">Drivers</a><a href="#calendar">Calendar</a><a href="#teams">Teams</a></nav>
+    <div class="top-actions"><span class="season-pill">2026 SEASON</span><button class="icon-btn" id="refreshBtn" aria-label="Refresh data" title="Refresh data">↻</button></div>
+  </header>
+
+  <main id="overview">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-line"></span> THE WORLD OF FORMULA 1</div>
+        <h1>BUILT FOR<br><span>THE LIMIT.</span></h1>
+        <p class="hero-sub">The grid. The glory. Every millisecond.<br>Your race weekend starts here.</p>
+        <div class="hero-meta"><span class="live-dot"></span><span id="dataStatus">CONNECTING TO RACE CONTROL</span><span class="meta-divider">/</span><span id="updatedAt">WAITING FOR DATA</span></div>
+      </div>
+      <div class="hero-art" aria-hidden="true"><div class="speed-lines"></div><div class="hero-number">01</div><div class="hero-orbit orbit-a"></div><div class="hero-orbit orbit-b"></div><div class="hero-car">F1</div><div class="hero-caption">PRECISION<br>IS EVERYTHING</div></div>
+    </section>
+
+    <section class="section-heading"><div><p class="section-kicker">THE PADDOCK</p><h2>Race Control <span class="muted">/ 01</span></h2></div><span class="section-note">DATA-DRIVEN. RACE-READY.</span></section>
+    <section class="stats-grid" id="stats">
+      <article class="stat-card"><span class="stat-label">LATEST SESSION</span><strong id="statSession">—</strong><span class="stat-foot" id="statMeeting">Awaiting session data</span></article>
+      <article class="stat-card"><span class="stat-label">CIRCUIT</span><strong id="statCircuit">—</strong><span class="stat-foot">Latest available event</span></article>
+      <article class="stat-card"><span class="stat-label">SESSION STATUS</span><strong id="statStatus">STANDBY</strong><span class="stat-foot">Based on available timing data</span></article>
+      <article class="stat-card accent-card"><span class="stat-label">SEASON</span><strong>2026</strong><span class="stat-foot">Formula One World Championship</span></article>
+    </section>
+
+    <section class="content-grid">
+      <section class="panel leaderboard-panel">
+        <div class="panel-head"><div><p class="section-kicker">ON TRACK</p><h2>Driver <span class="muted">Leaderboard</span></h2></div><span class="live-tag"><i></i> TIMING</span></div>
+        <div class="table-wrap"><table><thead><tr><th>POS</th><th>DRIVER</th><th>TEAM</th><th>NO.</th><th>COUNTRY</th></tr></thead><tbody id="leaderboard"><tr><td colspan="5" class="empty-state">Loading the grid…</td></tr></tbody></table></div>
+        <p class="panel-foot" id="leaderboardFoot">Positions are shown when timing data is available.</p>
+      </section>
+      <section class="panel spotlight-panel">
+        <div class="panel-head"><div><p class="section-kicker">THE NEXT CHAPTER</p><h2>Race <span class="muted">Weekend</span></h2></div><span class="calendar-icon">▦</span></div>
+        <div class="next-race-art"><span class="race-round" id="nextRound">2026</span><div class="track-graphic">⌁</div><span class="race-label">UPCOMING EVENT</span></div>
+        <h3 id="nextRaceName">Race calendar loading</h3><p class="race-location" id="nextRaceLocation">Fetching the latest schedule…</p>
+        <div class="race-date-row"><span>DATE</span><strong id="nextRaceDate">—</strong></div>
+      </section>
+    </section>
+
+    <section class="section-heading lower-heading" id="drivers"><div><p class="section-kicker">MEET THE GRID</p><h2>Driver Line-up <span class="muted">/ 02</span></h2></div><span class="section-note">THE PEOPLE BEHIND THE VISORS</span></section>
+    <section class="drivers-grid" id="driverCards"><div class="empty-state card-empty">Loading driver profiles…</div></section>
+
+    <section class="section-heading lower-heading" id="teams"><div><p class="section-kicker">CONSTRUCTORS</p><h2>The Teams <span class="muted">/ 03</span></h2></div><span class="section-note">TEN TEAMS. ONE WORLD TITLE.</span></section>
+    <section class="teams-grid" id="teamCards"><div class="empty-state card-empty">Team data will appear here.</div></section>
+
+    <section class="section-heading lower-heading" id="calendar"><div><p class="section-kicker">SAVE THE DATE</p><h2>Race Calendar <span class="muted">/ 04</span></h2></div><span class="section-note">2026 WORLD CHAMPIONSHIP</span></section>
+    <section class="calendar-list" id="calendarList"><div class="empty-state">Loading the 2026 calendar…</div></section>
+
+    <footer class="footer"><a class="brand" href="#"><span class="brand-mark">A</span><span>APEX<span class="brand-dot">.</span></span></a><p>AN UNOFFICIAL FAN-MADE FORMULA 1 DASHBOARD.</p><span>BUILT FOR THE LOVE OF RACING · <span id="yearNow">2026</span></span></footer>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
