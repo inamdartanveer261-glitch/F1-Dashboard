@@ -249,3 +249,38 @@ img{max-width:100%}
  .f1-home-badge{white-space:normal}
 }
 @media(min-width:701px) and (max-width:1050px){.topbar{height:auto;min-height:74px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px;gap:12px}.nav{order:3;width:100%;justify-content:center;flex-wrap:wrap}.hero{grid-template-columns:1fr .7fr}}
+
+/* Driver cards: use face-forward headshots, never neck-down promotional cutouts */
+.driver-card .driver-photo{
+ width:calc(100% + 28px);
+ height:250px;
+ max-height:250px;
+ object-fit:cover;
+ object-position:center 18%;
+ margin:0 -14px 12px;
+ background:linear-gradient(180deg,#182230,#0d121a);
+}
+.driver-card .driver-photo-fallback{
+ width:calc(100% + 28px);
+ height:250px;
+ margin:0 -14px 12px;
+}
+.driver-card .team-stripe{top:250px}
+.driver-card .driver-no{top:262px}
+@media(max-width:700px){
+ .driver-card .driver-photo,.driver-card .driver-photo-fallback{
+  width:calc(100% + 20px);
+  height:210px;
+  max-height:210px;
+  margin:0 -10px 11px;
+  object-fit:cover;
+  object-position:center 16%;
+ }
+ .driver-card .team-stripe{top:210px}
+ .driver-card .driver-no{top:222px}
+}
+@media(max-width:420px){
+ .driver-card .driver-photo,.driver-card .driver-photo-fallback{height:190px;max-height:190px}
+ .driver-card .team-stripe{top:190px}
+ .driver-card .driver-no{top:202px}
+}
