@@ -163,3 +163,17 @@ main{width:100%;max-width:1184px;box-sizing:border-box}
  .driver-card .team-stripe{top:175px}
  .driver-card .driver-no{top:186px;right:8px}
 }
+
+/* Final driver lineup layout: real portrait first, text below */
+.driver-heading{position:relative;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:12px;overflow:visible}
+.season-select-label{position:relative;z-index:51;display:flex;align-items:center;gap:8px;pointer-events:auto}
+#driverSeason{position:relative;z-index:52;display:block;min-width:118px;min-height:44px;padding:8px 30px 8px 12px;border:1px solid #687487;border-radius:3px;background:#171d27;color:#fff;font-size:14px;font-weight:800;appearance:auto;-webkit-appearance:menulist;pointer-events:auto;touch-action:manipulation}
+#driverSeason option{background:#171d27;color:#fff}
+.drivers-grid{display:grid;width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.driver-card{position:relative;overflow:hidden;min-width:0;padding:0 14px 14px;min-height:310px}
+.driver-card .driver-photo{display:block;width:calc(100% + 28px);height:230px;max-height:230px;object-fit:cover;object-position:center 16%;margin:0 -14px 12px;background:#171d27}
+.driver-card .driver-photo-fallback{width:calc(100% + 28px);height:230px;margin:0 -14px 12px;display:grid;place-items:center;background:linear-gradient(135deg,#252e3c,#111720);font-size:48px}
+.driver-card .team-stripe{position:absolute;top:230px;left:0;right:0;height:3px;margin:0}
+.driver-card .driver-no{top:242px;right:12px;z-index:3;background:rgba(8,12,18,.78);padding:4px 7px}
+@media(max-width:850px){.drivers-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.drivers-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.driver-card{min-height:265px;padding:0 10px 11px}.driver-card .driver-photo,.driver-card .driver-photo-fallback{width:calc(100% + 20px);height:175px;max-height:175px;margin:0 -10px 11px}.driver-card .team-stripe{top:175px}.driver-card .driver-no{top:186px;right:8px}.driver-heading{align-items:flex-end}#driverSeason{min-width:106px;min-height:44px;font-size:13px}}
