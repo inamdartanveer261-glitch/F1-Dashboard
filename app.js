@@ -26,8 +26,9 @@ async function loadStandings(year){
   let dRows=[],tRows=[],source="";
   if(year==="2026"){
    const races=await get("/sessions?year=2026&session_name=Race");
-   const latest=[...races].sort((a,b)=>new Date(b.date_start)-new Date(a.date_start))[0];
-   if(latest){const [d,t]=await Promise.all([get("/championship_drivers?session_key="+latest.session_key),get("/championship_teams?session_key="+latest.session_key)]);dRows=d.map(x=>({position:x.position_current,points:x.points_current,Driver:{givenName:(x.full_name||x.name||"").split(" ")[0],familyName:(x.full_name||x.name||"").split(" ").slice(1).join(" "),code:x.name_acronym},Constructors:[{name:x.team_name}]}));tRows=t.map(x=>({position:x.position_current,points:x.points_current,Constructor:{name:x.team_name}}));source="OPENF1 · "+(latest.meeting_name||"2026 RACE");}
+   const completed=races.filter(x=>x.date_end&&new Date(x.date_end).getTime()<=Date.now());
+   const latest=[...completed].sort((a,b)=>new Date(b.date_start)-new Date(a.date_start))[0];
+   if(latest){const [d,t,grid]=await Promise.all([get("/championship_drivers?session_key="+latest.session_key),get("/championship_teams?session_key="+latest.session_key),get("/drivers?session_key="+latest.session_key)]);const byNumber=new Map(grid.map(x=>[x.driver_number,x]));dRows=d.map(x=>{const info=byNumber.get(x.driver_number)||{};const parts=(info.full_name||"Unknown Driver").split(" ");return {position:x.position_current,points:x.points_current,Driver:{givenName:parts.slice(0,-1).join(" ")||"Unknown",familyName:parts.slice(-1)[0],code:info.name_acronym},Constructors:[{name:info.team_name||"—"}]};});tRows=t.map(x=>({position:x.position_current,points:x.points_current,Constructor:{name:x.team_name}}));source="OPENF1 · "+(latest.meeting_name||"2026 RACE");}
   }
   if(!dRows.length||!tRows.length){const [d,t]=await Promise.all([getJolpica("/"+year+"/driverStandings/1.json?limit=100"),getJolpica("/"+year+"/constructorStandings/1.json?limit=100")]);dRows=jolpicaRows(d,"drivers");tRows=jolpicaRows(t,"teams");source="JOLPICA SEASON RESULTS";}
   paintDriverStandings(dRows);paintTeamStandings(tRows);$("driverStandingsSource").textContent=source;$("teamStandingsSource").textContent=source;
