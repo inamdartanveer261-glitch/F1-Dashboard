@@ -336,3 +336,15 @@ img{max-width:100%}
  .circuit-card .circuit-thumb{height:110px}
  .install-btn{font-size:8px;padding:7px}
 }
+
+/* APEX 2026 championship at the top of the page */
+.top-standings-heading{margin-top:28px;align-items:end;gap:12px;flex-wrap:wrap}
+.standings-caption{margin:7px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
+.standings-live-badge{display:inline-flex;align-items:center;gap:7px;margin-left:auto;padding:8px 11px;border:1px solid rgba(88,214,141,.3);border-radius:999px;color:#75e2a5;font-size:9px;font-weight:800;letter-spacing:1px}
+.standings-live-badge i{width:7px;height:7px;border-radius:50%;background:#58d68d;box-shadow:0 0 10px #58d68d}
+.standings-updated{color:var(--muted);font-size:9px;letter-spacing:.7px}
+.top-standings-grid{margin-top:14px}
+.top-standings-grid .table-wrap{max-height:560px;overflow:auto;overscroll-behavior:contain}
+.top-standings-grid table thead th{position:sticky;top:0;z-index:2;background:#171d27}
+.top-standings-grid .standings-panel{min-height:0}
+@media(max-width:850px){.top-standings-heading{margin-top:22px}.standings-live-badge{margin-left:0}.standings-updated{width:100%}.top-standings-grid .table-wrap{max-height:480px}}
