@@ -118,7 +118,7 @@ function renderDriverCards(list,year){
  $("driverCards").innerHTML=list.map(d=>{
   const name=d.name||[d.givenName,d.familyName].filter(Boolean).join(" "),team=d.team||"F1 DRIVER";
   const code=String(d.code||"").toUpperCase();
-  const photo=d.photo|| (season==="2026"?driverPortraitUrl(code):"");
+  const photo=d.photo||"";
   const initials=(code||name.split(" ").map(x=>x[0]).join("")).slice(0,3);
   return '<article class="driver-card profile-driver" data-id="'+esc(d.id||d.driverId||"")+'" data-code="'+esc(code)+'" style="--team:'+col(d.teamColour||palette[team])+'">'+(photo?'<img class="driver-photo" loading="lazy" decoding="async" src="'+esc(photo)+'" alt="'+esc(name)+' portrait"/>':'')+'<div class="driver-photo-fallback"'+(photo?' style="display:none"':'')+'>'+esc(initials)+'</div><i class="team-stripe"></i><span class="driver-no">#'+esc(d.number||d.permanentNumber||"—")+'</span><h3>'+esc(name)+'</h3><p>'+esc(team)+' · Driver profile</p><span class="profile-hint">BIO · CAREER · NATIONALITY ↗</span></article>';
  }).join("")||'<div class="empty-state card-empty">No driver records for this season.</div>';
@@ -145,7 +145,16 @@ function renderDriverCards(list,year){
 async function loadProfiles(year){
  const season=String(year||"2026");
  if(season==="2026"){
-  renderDriverCards(currentGrid2026.map(d=>({...d,teamColour:palette[d.team]})),season);
+  const base=currentGrid2026.map(d=>({...d,teamColour:palette[d.team]}));
+  renderDriverCards(base,season);
+  try{
+   const live=await api("/drivers?session_key=latest");
+   const byCode=new Map(live.filter(d=>d.headshot_url).map(d=>[String(d.name_acronym||"").toUpperCase(),d.headshot_url]));
+   const enriched=base.map(d=>({...d,photo:byCode.get(String(d.code).toUpperCase())||""}));
+   renderDriverCards(enriched,season);
+  }catch(e){
+   // Keep the cards readable if the live portrait feed is temporarily unavailable.
+  }
   return;
  }
  $("driverCards").innerHTML='<div class="empty-state card-empty">Loading '+esc(season)+' driver lineup…</div>';
