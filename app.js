@@ -1,61 +1,135 @@
-const API="https://api.openf1.org/v1";
-const JOLPICA="https://api.jolpi.ca/ergast/f1";
+
+const API="https://api.openf1.org/v1",JOL="https://api.jolpi.ca/ergast/f1";
 const $=id=>document.getElementById(id);
-const teamPalette={"Red Bull Racing":"3671C6","McLaren":"FF8000","Ferrari":"E8002D","Mercedes":"27F4D2","Aston Martin":"229971","Alpine":"FF87BC","Williams":"64C4FF","RB":"6692FF","Racing Bulls":"6692FF","Haas F1 Team":"B6BABD","Kick Sauber":"52E252","Audi":"52E252","Cadillac":"888888"};
-let liveTimer=null,activeYear="2026";
-function esc(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function color(v){return "#"+String(v||"ed1c24").replace("#","");}
-function fmtDate(v){if(!v)return"DATE TBA";const d=new Date(v);return Number.isNaN(d.getTime())?"DATE TBA":d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"}).toUpperCase();}
-async function get(path){const r=await fetch(API+path,{headers:{Accept:"application/json"}});if(!r.ok)throw Error("OpenF1 "+r.status);return r.json();}
-async function getJolpica(path){const r=await fetch(JOLPICA+path,{headers:{Accept:"application/json"}});if(!r.ok)throw Error("Standings API "+r.status);return r.json();}
-function renderDrivers(drivers,positions=[],intervals=[]){
- const pos=new Map(positions.map(p=>[p.driver_number,p.position])),gap=new Map(intervals.map(p=>[p.driver_number,p.gap_to_leader]));
- const sorted=[...drivers].sort((a,b)=>(pos.get(a.driver_number)||999)-(pos.get(b.driver_number)||999));
- $("leaderboard").innerHTML=sorted.map((d,i)=>{const team=d.team_name||"—",c=color(d.team_colour||teamPalette[team]);return `<tr><td>${pos.get(d.driver_number)||"—"}</td><td><div class="driver-cell"><i class="team-stripe" style="--team:${c}"></i>${esc(d.name_acronym||"DRV")}<span class="driver-code">${esc(d.full_name||"")}</span></div></td><td class="team-cell">${esc(team)}</td><td>${esc(d.driver_number)}</td><td>${esc(d.country_code||"—")}</td></tr>`;}).join("")||'<tr><td colspan="5" class="empty-state">No timing data available for this session.</td></tr>';
- $("driverCards").innerHTML=drivers.map(d=>{const team=d.team_name||"Formula One",c=color(d.team_colour||teamPalette[team]);const n=(d.full_name||"Driver").split(" ");return `<article class="driver-card" data-number="${esc(d.driver_number)}" style="--team:${c}"><i class="team-stripe" style="--team:${c}"></i><span class="driver-no">#${esc(d.driver_number)}</span><h3>${esc(n.slice(-1)[0])}</h3><p>${esc(n.slice(0,-1).join(" "))} · ${esc(d.name_acronym||"F1")}</p></article>`;}).join("")||'<div class="empty-state card-empty">Driver data unavailable.</div>';
- const teams=[...new Set(drivers.map(d=>d.team_name).filter(Boolean))].sort();
- $("teamCards").innerHTML=teams.map(t=>`<article class="team-card" style="--team:${color(teamPalette[t])}"><i class="team-color"></i><div><strong>${esc(t)}</strong><span>CONSTRUCTOR</span></div></article>`).join("")||'<div class="empty-state">Team data unavailable.</div>';
+const palette={"Red Bull Racing":"3671C6","McLaren":"FF8000","Ferrari":"E8002D","Mercedes":"27F4D2","Aston Martin":"229971","Alpine":"FF87BC","Williams":"64C4FF","RB":"6692FF","Racing Bulls":"6692FF","Haas F1 Team":"B6BABD","Kick Sauber":"52E252","Audi":"52E252","Cadillac":"888888"};
+let activeDrivers=[],latestSession=null,refreshTimer=null;
+const esc=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const col=v=>"#"+String(v||"ed1c24").replace("#","");
+const dateFmt=v=>{if(!v)return"DATE TBA";let d=new Date(v);return isNaN(d)?"DATE TBA":d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"}).toUpperCase()};
+async function api(path){let r=await fetch(API+path);if(!r.ok)throw Error("OpenF1 "+r.status);return r.json()}
+async function jol(path){let r=await fetch(JOL+path);if(!r.ok)throw Error("Jolpica "+r.status);return r.json()}
+function rows(data,key){return data?.MRData?.StandingsTable?.StandingsLists?.[0]?.[key]||[]}
+function latestBy(items,key){let m=new Map();items.forEach(x=>{let old=m.get(x[key]);if(!old||new Date(x.date)>new Date(old.date))m.set(x[key],x)});return [...m.values()]}
+function renderDrivers(list,positions=[]){
+ activeDrivers=list||[];
+ let pos=new Map(positions.map(x=>[x.driver_number,x.position]));
+ let sorted=[...list].sort((a,b)=>(pos.get(a.driver_number)||999)-(pos.get(b.driver_number)||999));
+ $("leaderboard").innerHTML=sorted.map(d=>'<tr><td>'+(pos.get(d.driver_number)||"—")+'</td><td><div class="driver-cell"><i class="team-stripe" style="--team:'+col(d.team_colour||palette[d.team_name])+'"></i>'+esc(d.name_acronym||"DRV")+'<span class="driver-code">'+esc(d.full_name)+'</span></div></td><td class="team-cell">'+esc(d.team_name)+'</td><td>'+esc(d.driver_number)+'</td><td>'+esc(d.country_code)+'</td></tr>').join("")||'<tr><td colspan="5" class="empty-state">No driver data for this session.</td></tr>';
+ $("driverCards").innerHTML=list.map(d=>'<article class="driver-card" data-number="'+esc(d.driver_number)+'" data-acronym="'+esc(d.name_acronym)+'" style="--team:'+col(d.team_colour||palette[d.team_name])+'"><i class="team-stripe"></i><span class="driver-no">#'+esc(d.driver_number)+'</span><h3>'+esc((d.last_name||d.full_name||"Driver").toUpperCase())+'</h3><p>'+esc(d.first_name||"")+' · '+esc(d.team_name||"")+'</p><span class="profile-hint">VIEW DRIVER PROFILE ↗</span></article>').join("")||'<div class="empty-state card-empty">Driver profiles unavailable.</div>';
+ $("teamCards").innerHTML=[...new Set(list.map(d=>d.team_name).filter(Boolean))].sort().map(t=>'<article class="team-card" style="--team:'+col(palette[t])+'"><i class="team-color"></i><div><strong>'+esc(t)+'</strong><span>2026 CONSTRUCTOR</span></div></article>').join("");
 }
-function renderCalendar(races){const sorted=[...races].sort((a,b)=>new Date(a.date_start||0)-new Date(b.date_start||0));$("calendarList").innerHTML=sorted.map((r,i)=>`<div class="calendar-row"><span class="calendar-round">${String(i+1).padStart(2,"0")}</span><strong class="calendar-event">${esc(r.meeting_name||"Grand Prix")}</strong><span class="calendar-country">${esc(r.location||r.country_name||"")}</span><span class="calendar-date">${fmtDate(r.date_start)}</span></div>`).join("")||'<div class="empty-state">Calendar data unavailable.</div>';const now=Date.now(),next=sorted.find(r=>new Date(r.date_start).getTime()>=now)||sorted[sorted.length-1];if(next){$("nextRaceName").textContent=next.meeting_name||"Grand Prix";$("nextRaceLocation").textContent=[next.location,next.country_name].filter(Boolean).join(" · ");$("nextRaceDate").textContent=fmtDate(next.date_start);$("nextRound").textContent="ROUND "+String(sorted.indexOf(next)+1).padStart(2,"0");}}
-function jolpicaRows(data,type){const list=data?.MRData?.StandingsTable?.StandingsLists?.[0];return type==="drivers"?(list?.DriverStandings||[]):(list?.ConstructorStandings||[]);}
-function paintDriverStandings(rows){$("driverStandings").innerHTML=rows.map(r=>{const d=r.Driver||{},c=r.Constructors?.[0]||{};return `<tr><td>${esc(r.position)}</td><td><div class="driver-cell"><i class="team-stripe" style="--team:${color(teamPalette[c.name])}"></i>${esc((d.givenName||"")+" "+(d.familyName||""))}<span class="driver-code">${esc(d.code||"")}</span></div></td><td class="team-cell">${esc(c.name||"—")}</td><td><strong>${esc(r.points)}</strong></td></tr>`;}).join("")||'<tr><td colspan="4" class="empty-state">No championship data returned.</td></tr>';}
-function paintTeamStandings(rows){$("teamStandings").innerHTML=rows.map(r=>{const c=r.Constructor||{};return `<tr><td>${esc(r.position)}</td><td><div class="driver-cell"><i class="team-stripe" style="--team:${color(teamPalette[c.name])}"></i>${esc(c.name||"—")}</div></td><td><strong>${esc(r.points)}</strong></td></tr>`;}).join("")||'<tr><td colspan="3" class="empty-state">No constructor data returned.</td></tr>';}
+function renderCalendar(list){
+ let sorted=[...list].sort((a,b)=>new Date(a.date_start||0)-new Date(b.date_start||0));
+ $("calendarList").innerHTML=sorted.map((r,i)=>'<div class="calendar-row"><span class="calendar-round">'+String(i+1).padStart(2,"0")+'</span><strong class="calendar-event">'+esc(r.meeting_name||"Grand Prix")+'</strong><span class="calendar-country">'+esc(r.location||r.country_name||"")+'</span><span class="calendar-date">'+dateFmt(r.date_start)+'</span></div>').join("")||'<div class="empty-state">No calendar events returned.</div>';
+ let now=Date.now(),next=sorted.find(r=>new Date(r.date_end||r.date_start).getTime()>=now)||sorted[sorted.length-1];
+ if(next){$("nextRaceName").textContent=next.meeting_name||"Grand Prix";$("nextRaceLocation").textContent=[next.location,next.country_name].filter(Boolean).join(" · ");$("nextRaceDate").textContent=dateFmt(next.date_start);$("nextRound").textContent="ROUND "+String(sorted.indexOf(next)+1).padStart(2,"0")}
+}
+function paintDriverStandings(a){$("driverStandings").innerHTML=a.map(r=>{let d=r.Driver||{},c=r.Constructors?.[0]||{};return '<tr><td>'+esc(r.position)+'</td><td><div class="driver-cell"><i class="team-stripe" style="--team:'+col(palette[c.name])+'"></i>'+esc((d.givenName||"")+" "+(d.familyName||""))+'<span class="driver-code">'+esc(d.code)+'</span></div></td><td class="team-cell">'+esc(c.name)+'</td><td><strong>'+esc(r.points)+'</strong></td></tr>'}).join("")||'<tr><td colspan="4" class="empty-state">Standings unavailable.</td></tr>'}
+function paintTeamStandings(a){$("teamStandings").innerHTML=a.map(r=>'<tr><td>'+esc(r.position)+'</td><td><div class="driver-cell"><i class="team-stripe" style="--team:'+col(palette[r.Constructor?.name])+'"></i>'+esc(r.Constructor?.name)+'</div></td><td><strong>'+esc(r.points)+'</strong></td></tr>').join("")||'<tr><td colspan="3" class="empty-state">Standings unavailable.</td></tr>'}
 async function loadStandings(year){
  $("driverStandingsSource").textContent="FETCHING";$("teamStandingsSource").textContent="FETCHING";
- try{
-  let dRows=[],tRows=[],source="";
-  if(year==="2026"){
-   const races=await get("/sessions?year=2026&session_name=Race");
-   const completed=races.filter(x=>x.date_end&&new Date(x.date_end).getTime()<=Date.now());
-   const latest=[...completed].sort((a,b)=>new Date(b.date_start)-new Date(a.date_start))[0];
-   if(latest){const [d,t,grid]=await Promise.all([get("/championship_drivers?session_key="+latest.session_key),get("/championship_teams?session_key="+latest.session_key),get("/drivers?session_key="+latest.session_key)]);const byNumber=new Map(grid.map(x=>[x.driver_number,x]));dRows=d.map(x=>{const info=byNumber.get(x.driver_number)||{};const parts=(info.full_name||"Unknown Driver").split(" ");return {position:x.position_current,points:x.points_current,Driver:{givenName:parts.slice(0,-1).join(" ")||"Unknown",familyName:parts.slice(-1)[0],code:info.name_acronym},Constructors:[{name:info.team_name||"—"}]};});tRows=t.map(x=>({position:x.position_current,points:x.points_current,Constructor:{name:x.team_name}}));source="OPENF1 · "+(latest.meeting_name||"2026 RACE");}
-  }
-  if(!dRows.length||!tRows.length){const [d,t]=await Promise.all([getJolpica("/"+year+"/driverStandings/1.json?limit=100"),getJolpica("/"+year+"/constructorStandings/1.json?limit=100")]);dRows=jolpicaRows(d,"drivers");tRows=jolpicaRows(t,"teams");source="JOLPICA SEASON RESULTS";}
-  paintDriverStandings(dRows);paintTeamStandings(tRows);$("driverStandingsSource").textContent=source;$("teamStandingsSource").textContent=source;
- }catch(e){$("driverStandings").innerHTML='<tr><td colspan="4" class="empty-state">Championship feed unavailable. Try refresh later.</td></tr>';$("teamStandings").innerHTML='<tr><td colspan="3" class="empty-state">Constructor feed unavailable. Try refresh later.</td></tr>';$("driverStandingsSource").textContent="SOURCE OFFLINE";$("teamStandingsSource").textContent="SOURCE OFFLINE";}
+ try{let [d,t]=await Promise.all([jol("/"+year+"/driverStandings/1.json?limit=100"),jol("/"+year+"/constructorStandings/1.json?limit=100")]);paintDriverStandings(rows(d,"DriverStandings"));paintTeamStandings(rows(t,"ConstructorStandings"));$("driverStandingsSource").textContent="JOLPICA · "+year;$("teamStandingsSource").textContent="JOLPICA · "+year}
+ catch(e){$("driverStandingsSource").textContent="SOURCE OFFLINE";$("teamStandingsSource").textContent="SOURCE OFFLINE"}
 }
 async function loadLive(){
  try{
-  const sessions=await get("/sessions?session_key=latest");const session=sessions[0];
-  const now=Date.now(),start=session?.date_start?new Date(session.date_start).getTime():0,end=session?.date_end?new Date(session.date_end).getTime():0,live=!!session&&now>=start&&now<=end;
-  $("statSession").textContent=session?.session_name||"NO SESSION";$("statMeeting").textContent=session?.meeting_name||"Waiting for event";$("statCircuit").textContent=session?.circuit_short_name||session?.location||"—";$("statStatus").textContent=live?"LIVE":(session&&end<now?"COMPLETED":"SCHEDULED");
+  let ss=await api("/sessions?session_key=latest");latestSession=ss[0]||null;
+  let now=Date.now(),start=Date.parse(latestSession?.date_start||0),end=Date.parse(latestSession?.date_end||0);
+  let [drivers,positions]=await Promise.all([api("/drivers?session_key=latest"),api("/position?session_key=latest").catch(()=>[])]);
+  let pos=latestBy(positions,"driver_number");
+  let live=!!latestSession&&now>=start&&now<=end&&pos.length>0;
+  $("statSession").textContent=latestSession?.session_name||"NO SESSION";$("statMeeting").textContent=latestSession?.meeting_name||"Waiting for session";$("statCircuit").textContent=latestSession?.circuit_short_name||latestSession?.location||"—";$("statStatus").textContent=live?"LIVE":(latestSession&&end<now?"COMPLETED":"SCHEDULED");
   $("timingTag").classList.toggle("live-now",live);$("timingTag").innerHTML="<i></i> "+(live?"LIVE TIMING":"LATEST TIMING");
-  const [drivers,positions,intervals]=await Promise.all([get("/drivers?session_key=latest"),get("/position?session_key=latest"),get("/intervals?session_key=latest").catch(()=>[])]);
-  const latest=new Map();for(const p of positions){const old=latest.get(p.driver_number);if(!old||new Date(p.date)>new Date(old.date))latest.set(p.driver_number,p);}
-  const latestIntervals=new Map();for(const p of intervals){const old=latestIntervals.get(p.driver_number);if(!old||new Date(p.date)>new Date(old.date))latestIntervals.set(p.driver_number,p);}
-  renderDrivers(drivers,[...latest.values()].sort((a,b)=>a.position-b.position),[...latestIntervals.values()]);
-  $("leaderboardFoot").textContent=live?"Live session timing from OpenF1. Feed refreshes automatically every 15 seconds.":(positions.length?"Most recent available session timing; no session is currently live.":"No timing feed available right now.");
-  $("dataStatus").textContent=live?"LIVE OPENF1 TIMING":(drivers.length?"OPENF1 · LATEST SESSION":"WAITING FOR OPENF1");$("updatedAt").textContent="UPDATED "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});
- }catch(e){$("dataStatus").textContent="TIMING FEED UNAVAILABLE";$("updatedAt").textContent="CHECK CONNECTION";$("leaderboardFoot").textContent="OpenF1 could not be reached. Use refresh to try again.";}
+  renderDrivers(drivers,pos.sort((a,b)=>a.position-b.position));
+  $("leaderboardFoot").textContent=live?"Live position feed. Refreshes every 15 seconds.":(pos.length?"Latest available session order. No live session is currently streaming.":"No public position feed available for this session.");
+  $("dataStatus").textContent=live?"LIVE SESSION DATA":(drivers.length?"OPENF1 · LATEST SESSION":"WAITING FOR TIMING FEED");
+  $("updatedAt").textContent="UPDATED "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+ }catch(e){$("dataStatus").textContent="TIMING FEED UNAVAILABLE";$("updatedAt").textContent="CHECK DATA SOURCE";$("leaderboardFoot").textContent="Live timing is not available from the public feed right now."}
+}
+async function loadProfiles(year){
+ try{
+  let [drivers,open]=await Promise.all([jol("/"+year+"/drivers.json?limit=100"),api("/drivers?session_key=latest").catch(()=>[])]);
+  let openByCode=new Map(open.map(d=>[d.name_acronym,d]));
+  let arr=rows(drivers,"Drivers");
+  $("driverCards").innerHTML=arr.map(d=>{let od=openByCode.get(d.code)||{},team=od.team_name||"Driver profile";return '<article class="driver-card profile-driver" data-id="'+esc(d.driverId)+'" data-code="'+esc(d.code)+'" style="--team:'+col(od.team_colour||palette[team])+'"><i class="team-stripe"></i><span class="driver-no">#'+esc(od.driver_number||d.permanentNumber||"—")+'</span><h3>'+esc(d.familyName)+'</h3><p>'+esc(d.givenName)+' · '+esc(team)+'</p><span class="profile-hint">BIO · CAREER · NATIONALITY ↗</span></article>'}).join("")||'<div class="empty-state card-empty">Driver archive unavailable.</div>';
+ }catch(e){$("driverCards").innerHTML='<div class="empty-state card-empty">Driver profiles could not load.</div>'}
+}
+async function showDriver(id,code){
+ try{
+  let [dData,open]=await Promise.all([jol("/drivers/"+encodeURIComponent(id)+".json"),api("/drivers?session_key=latest").catch(()=>[])]);
+  let d=rows(dData,"Drivers")[0];if(!d)throw Error("No profile");
+  let o=open.find(x=>x.name_acronym===code)||{};
+  let image=o.headshot_url||"";
+  $("driverModalBody").innerHTML='<div class="profile-head">'+(image?'<img src="'+esc(image)+'" alt="Driver portrait">':'<div class="profile-placeholder">F1</div>')+'<div><p class="section-kicker">FORMULA ONE DRIVER</p><h2>'+esc(d.givenName+" "+d.familyName)+'</h2><p>'+esc(d.nationality)+' · '+esc(d.code||code||"")+'</p></div></div><div class="profile-facts"><div class="profile-fact"><span>DATE OF BIRTH</span><strong>'+esc(d.dateOfBirth)+'</strong></div><div class="profile-fact"><span>PERMANENT NUMBER</span><strong>'+esc(o.driver_number||d.permanentNumber)+'</strong></div><div class="profile-fact"><span>NATIONALITY</span><strong>'+esc(d.nationality)+'</strong></div><div class="profile-fact"><span>DRIVER ID</span><strong>'+esc(d.driverId)+'</strong></div><div class="profile-fact"><span>CURRENT / LATEST TEAM</span><strong>'+esc(o.team_name||"See season results")+'</strong></div><div class="profile-fact"><span>PROFILE</span><strong>'+esc(d.url?"WIKIPEDIA BIO":"F1 DRIVER")+'</strong></div></div><p class="profile-bio">Driver profile data is sourced from the season archive. Team and portrait details are shown when the session feed supplies them. Explore this driver's season results and championship record in the Results and Standings sections.</p>'+(d.url?'<a class="profile-link" target="_blank" rel="noopener" href="'+esc(d.url)+'">READ BIOGRAPHY ↗</a>':"");
+  $("driverModal").showModal();
+ }catch(e){toast("Driver profile is temporarily unavailable.")}
+}
+function toast(t){$("toast").textContent=t;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2200)}
+async function initHub(year){
+ try{
+  let meetings=await api("/meetings?year="+year);
+  $("hubMeeting").innerHTML=meetings.map(m=>'<option value="'+m.meeting_key+'">'+esc(m.meeting_name+" · "+m.location)+'</option>').join("")||'<option value="">No events found</option>';
+  $("hubMeeting").onchange=()=>loadHubSessions(year);
+  await loadHubSessions(year);
+ }catch(e){$("hubMeeting").innerHTML='<option value="">Event feed unavailable</option>'}
+}
+async function loadHubSessions(year){
+ let key=$("hubMeeting").value;if(!key)return;
+ try{
+  let sessions=await api("/sessions?meeting_key="+key);
+  $("hubSession").innerHTML=sessions.map(s=>'<option value="'+s.session_key+'">'+esc(s.session_name+" · "+dateFmt(s.date_start))+'</option>').join("");
+  $("hubSession").onchange=()=>loadHubSession();
+  await loadHubSession();
+ }catch(e){$("hubSession").innerHTML='<option value="">No session data</option>'}
+}
+async function loadHubSession(){
+ let key=$("hubSession").value;if(!key)return;
+ $("sessionSource").textContent="LOADING SESSION FEED";
+ try{
+  let [results,weather,control]=await Promise.all([api("/session_result?session_key="+key),api("/weather?session_key="+key).catch(()=>[]),api("/race_control?session_key="+key).catch(()=>[])]);
+  $("sessionResults").innerHTML=results.map(r=>'<tr><td>'+esc(r.position)+'</td><td><div class="driver-cell">'+esc(r.driver_number)+'</div></td><td>'+esc(r.team_name)+'</td><td>'+esc(r.duration||r.status||"—")+'</td><td>—</td></tr>').join("")||'<tr><td colspan="5" class="empty-state">No classification has been published for this session yet.</td></tr>';
+  $("sessionSource").textContent="OPENF1 · SESSION "+key;
+  let w=weather[weather.length-1]||{};
+  let items=[["AIR TEMP",w.air_temperature==null?"—":w.air_temperature+"°C"],["TRACK TEMP",w.track_temperature==null?"—":w.track_temperature+"°C"],["WIND",w.wind_speed==null?"—":w.wind_speed+" m/s"],["HUMIDITY",w.humidity==null?"—":w.humidity+"%"],["PRESSURE",w.pressure==null?"—":w.pressure+" hPa"],["RAIN",w.rainfall==null?"—":(w.rainfall?"YES":"NO")]];
+  $("weatherGrid").innerHTML=items.map(x=>'<div class="weather-item"><span>'+x[0]+'</span><strong>'+esc(x[1])+'</strong></div>').join("");$("weatherSource").textContent=weather.length?"OPENF1 WEATHER":"NO WEATHER DATA";
+  $("controlFeed").innerHTML=control.slice(-35).reverse().map(x=>'<div class="control-row"><time>'+esc((x.date||"").slice(11,19)||"—")+'</time><p><b>'+esc(x.flag||x.category||"RACE CONTROL")+'</b> · '+esc(x.message)+'</p></div>').join("")||'<div class="empty-state">No race-control messages recorded for this session.</div>';
+  $("controlSource").textContent=control.length?control.length+" MESSAGES":"NO MESSAGES";
+ }catch(e){$("sessionResults").innerHTML='<tr><td colspan="5" class="empty-state">Session data unavailable. Try another session.</td></tr>';$("sessionSource").textContent="FEED UNAVAILABLE"}
+}
+async function initResults(year){
+ try{
+  let data=await jol("/"+year+"/races.json?limit=100"),races=rows(data,"Races");
+  $("resultRound").innerHTML=races.map(r=>'<option value="'+r.round+'">ROUND '+r.round+" · "+esc(r.raceName)+'</option>').join("")||'<option value="">No races found</option>';
+ }catch(e){$("resultRound").innerHTML='<option value="">Schedule unavailable</option>'}
+}
+async function loadArchiveResults(){
+ let y=$("resultsYear").value,round=$("resultRound").value,type=$("resultType").value;if(!round)return;
+ $("archiveResults").innerHTML='<tr><td colspan="5" class="empty-state">Loading official classification…</td></tr>';
+ try{
+  let path="/"+y+"/"+round+"/"+type+".json?limit=100",data=await jol(path),key=type==="qualifying"?"QualifyingResults":type==="sprint"?"SprintResults":"Results";
+  let races=rows(data,"Races"),list=races[0]?.[key]||[];
+  $("archiveResults").innerHTML=list.map(r=>'<tr><td>'+esc(r.position)+'</td><td><div class="driver-cell">'+esc(r.Driver?.givenName+" "+r.Driver?.familyName)+'</div></td><td class="team-cell">'+esc(r.Constructor?.name)+'</td><td>'+esc(r.Time?.time||r.status||r.Q3||r.Q2||r.Q1||"—")+'</td><td><strong>'+esc(r.points)+'</strong></td></tr>').join("")||'<tr><td colspan="5" class="empty-state">No classification is available for this round/session.</td></tr>';
+ }catch(e){$("archiveResults").innerHTML='<tr><td colspan="5" class="empty-state">Results feed unavailable for this selection.</td></tr>'}
+}
+async function loadCircuits(year){
+ try{
+  let data=await jol("/"+year+"/circuits.json?limit=100"),list=rows(data,"Circuits");
+  $("circuitCards").innerHTML=list.map((c,i)=>'<article class="circuit-card"><span class="circuit-round">'+String(i+1).padStart(2,"0")+'</span><p class="section-kicker">'+esc(c.Location?.locality||"RACE CIRCUIT")+'</p><strong>'+esc(c.circuitName)+'</strong><span>'+esc(c.Location?.country)+' · '+esc(c.Location?.lat)+', '+esc(c.Location?.long)+'</span></article>').join("")||'<div class="empty-state">Circuit archive unavailable.</div>';
+ }catch(e){$("circuitCards").innerHTML='<div class="empty-state">Circuit data unavailable.</div>'}
 }
 async function loadDashboard(){
- $("dataStatus").textContent="CONNECTING TO OPENF1";$("updatedAt").textContent="FETCHING LIVE FEED";
- const year=activeYear;
- try{const [races]=await Promise.all([get("/meetings?year="+year)]);renderCalendar(races);const drivers=await get("/drivers?session_key=latest");if(drivers.length)renderDrivers(drivers);}
- catch(e){$("calendarList").innerHTML='<div class="empty-state">Race calendar feed unavailable. Try again shortly.</div>';}
- await Promise.all([loadLive(),loadStandings($("standingsYear").value)]);
- $("yearNow").textContent=new Date().getFullYear();$("seasonPill").textContent=$("standingsYear").value+" SEASON";
+ $("dataStatus").textContent="CONNECTING TO RACE DATA";$("updatedAt").textContent="FETCHING";
+ let year=$("standingsYear").value;
+ try{let [meetings,drivers]=await Promise.all([api("/meetings?year=2026"),api("/drivers?session_key=latest")]);renderCalendar(meetings);if(drivers.length)renderDrivers(drivers)}catch(e){$("calendarList").innerHTML='<div class="empty-state">Calendar API temporarily unavailable.</div>'}
+ await Promise.all([loadLive(),loadStandings(year),loadProfiles("2026"),initHub($("hubYear").value),initResults($("resultsYear").value),loadCircuits("2026")]);
+ $("yearNow").textContent=new Date().getFullYear();$("seasonPill").textContent="2026 SEASON";
 }
-$("standingsYear").addEventListener("change",e=>{activeYear=e.target.value;$("seasonPill").textContent=activeYear+" SEASON";loadStandings(activeYear);});
-$("refreshBtn").addEventListener("click",()=>{loadDashboard();$("toast").textContent="Refreshing official timing and standings feeds…";$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2000);});
-loadDashboard();if(liveTimer)clearInterval(liveTimer);liveTimer=setInterval(loadLive,15000);
+$("standingsYear").addEventListener("change",e=>loadStandings(e.target.value));
+$("hubYear").addEventListener("change",e=>initHub(e.target.value));
+$("loadSessionBtn").addEventListener("click",loadHubSession);
+$("resultsYear").addEventListener("change",async e=>{await initResults(e.target.value);loadCircuits(e.target.value)});
+$("loadResultsBtn").addEventListener("click",loadArchiveResults);
+$("driverCards").addEventListener("click",e=>{let card=e.target.closest(".profile-driver");if(card)showDriver(card.dataset.id,card.dataset.code)});
+$("closeDriverModal").addEventListener("click",()=>$("driverModal").close());
+$("refreshBtn").addEventListener("click",()=>{loadDashboard();toast("Refreshing F1 data feeds…")});
+loadDashboard();if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(loadLive,15000);
