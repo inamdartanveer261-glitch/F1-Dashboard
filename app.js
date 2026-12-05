@@ -352,7 +352,7 @@ async function loadArchiveResults(){
    const race=meetings.find(m=>String(m.meeting_official_name||m.meeting_name||"").toLowerCase().includes(String(eventName).toLowerCase())&&eventName)||meetings[Number(round)-1];
    if(race){
     const sessions=await api("/sessions?meeting_key="+race.meeting_key);
-    const wanted=type==="qualifying"?/qualifying/i:type==="sprint"?/sprint/i:/^race$/i;
+    const wanted=type==="qualifying"?/^qualifying$/i:type==="sprint"?/^sprint$/i:/^race$/i;
     const session=sessions.filter(x=>wanted.test(x.session_name||"")).sort((a,b)=>Date.parse(b.date_start)-Date.parse(a.date_start))[0];
     if(session){
      const [results,drivers]=await Promise.all([api("/session_result?session_key="+session.session_key),api("/drivers?session_key="+session.session_key)]);
