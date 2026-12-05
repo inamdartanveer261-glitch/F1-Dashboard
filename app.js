@@ -14,11 +14,11 @@ function renderDrivers(list,positions=[],intervals=[],laps=[]){
  activeDrivers=list||[];
  const pos=new Map(positions.map(x=>[x.driver_number,x.position]));
  const gaps=new Map(latestBy(intervals,"driver_number").map(x=>[x.driver_number,x]));
- const latestLaps=new Map(latestBy(laps,"driver_number").map(x=>[x.driver_number,x]));
+ const latestLaps=new Map();laps.forEach(x=>{const old=latestLaps.get(x.driver_number);if(!old||Number(x.lap_number)>Number(old.lap_number))latestLaps.set(x.driver_number,x)});
  const sorted=[...list].sort((a,b)=>(pos.get(a.driver_number)||999)-(pos.get(b.driver_number)||999));
  $("leaderboard").innerHTML=sorted.map(d=>{
   const gap=gaps.get(d.driver_number)||{},lap=latestLaps.get(d.driver_number)||{};
-  const gapText=Number.isFinite(Number(gap.gap_to_leader))?(Number(gap.gap_to_leader)===0?"LEADER":"+"+Number(gap.gap_to_leader).toFixed(3)+"s"):(gap.interval==null?"—":Number(gap.interval)===0?"LEADER":"+"+Number(gap.interval).toFixed(3)+"s");
+  const rawGap=gap.gap_to_leader??gap.interval;const gapText=rawGap==null?"LEADER":(typeof rawGap==="string"&&!Number.isFinite(Number(rawGap))?rawGap:(Number(rawGap)===0?"LEADER":"+"+Number(rawGap).toFixed(3)+"s"));
   const lapText=lap.lap_duration==null?"—":Number(lap.lap_duration).toFixed(3)+"s";
   return '<tr><td>'+(pos.get(d.driver_number)||"—")+'</td><td><div class="driver-cell"><i class="team-stripe" style="--team:'+col(d.team_colour||palette[d.team_name])+'"></i>'+esc(d.name_acronym||"DRV")+'<span class="driver-code">'+esc(d.full_name)+'</span></div></td><td class="team-cell">'+esc(d.team_name)+'</td><td>'+esc(gapText)+'</td><td>'+esc(lapText)+'</td><td>'+esc(lap.lap_number||"—")+'</td></tr>';
  }).join("")||'<tr><td colspan="6" class="empty-state">No driver data for this session.</td></tr>';
