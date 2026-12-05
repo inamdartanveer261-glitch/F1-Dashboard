@@ -62,14 +62,55 @@ async function loadLive(){
   $("updatedAt").textContent="UPDATED "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});
  }catch(e){$("dataStatus").textContent="TIMING FEED UNAVAILABLE";$("updatedAt").textContent="CHECK DATA SOURCE";$("leaderboardFoot").textContent="Live timing is not available from the public feed right now."}
 }
-async function loadProfiles(year){
- try{
-  let [drivers,open]=await Promise.all([jol("/"+year+"/drivers.json?limit=100"),api("/drivers?session_key=latest").catch(()=>[])]);
-  let openByCode=new Map(open.map(d=>[d.name_acronym,d]));
-  let arr=rows(drivers,"Drivers");
-  $("driverCards").innerHTML=arr.map(d=>{let od=openByCode.get(d.code)||{},team=od.team_name||"Driver profile",photo=od.headshot_url||"";return '<article class="driver-card profile-driver" data-id="'+esc(d.driverId)+'" data-code="'+esc(d.code)+'" style="--team:'+col(od.team_colour||palette[team])+'">'+(photo?'<img class="driver-photo" loading="lazy" src="'+esc(photo)+'" alt="Portrait of '+esc(d.givenName+" "+d.familyName)+'" onerror="this.remove()">':'<div class="driver-photo-fallback">'+esc(d.code||"F1")+'</div>')+'<i class="team-stripe"></i><span class="driver-no">#'+esc(od.driver_number||d.permanentNumber||"—")+'</span><h3>'+esc(d.familyName)+'</h3><p>'+esc(d.givenName)+' · '+esc(team)+'</p><span class="profile-hint">BIO · CAREER · NATIONALITY ↗</span></article>'}).join("")||'<div class="empty-state card-empty">Driver archive unavailable.</div>';
- }catch(e){$("driverCards").innerHTML='<div class="empty-state card-empty">Driver profiles could not load.</div>'}
+
+const currentGrid2026=[
+{code:"RUS",name:"George Russell",team:"Mercedes",number:63,id:"russell"},
+{code:"ANT",name:"Kimi Antonelli",team:"Mercedes",number:12,id:"antonelli"},
+{code:"LEC",name:"Charles Leclerc",team:"Ferrari",number:16,id:"leclerc"},
+{code:"HAM",name:"Lewis Hamilton",team:"Ferrari",number:44,id:"hamilton"},
+{code:"VER",name:"Max Verstappen",team:"Red Bull Racing",number:3,id:"max_verstappen"},
+{code:"HAD",name:"Isack Hadjar",team:"Red Bull Racing",number:6,id:"hadjar"},
+{code:"NOR",name:"Lando Norris",team:"McLaren",number:1,id:"norris"},
+{code:"PIA",name:"Oscar Piastri",team:"McLaren",number:81,id:"piastri"},
+{code:"LAW",name:"Liam Lawson",team:"Racing Bulls",number:30,id:"lawson"},
+{code:"LIN",name:"Arvid Lindblad",team:"Racing Bulls",number:41,id:"lindblad"},
+{code:"GAS",name:"Pierre Gasly",team:"Alpine",number:10,id:"gasly"},
+{code:"COL",name:"Franco Colapinto",team:"Alpine",number:43,id:"colapinto"},
+{code:"BEA",name:"Oliver Bearman",team:"Haas F1 Team",number:87,id:"bearman"},
+{code:"OCO",name:"Esteban Ocon",team:"Haas F1 Team",number:31,id:"ocon"},
+{code:"HUL",name:"Nico Hulkenberg",team:"Audi",number:27,id:"hulkenberg"},
+{code:"BOR",name:"Gabriel Bortoleto",team:"Audi",number:5,id:"bortoleto"},
+{code:"SAI",name:"Carlos Sainz",team:"Williams",number:55,id:"sainz"},
+{code:"ALB",name:"Alexander Albon",team:"Williams",number:23,id:"albon"},
+{code:"ALO",name:"Fernando Alonso",team:"Aston Martin",number:14,id:"alonso"},
+{code:"STR",name:"Lance Stroll",team:"Aston Martin",number:18,id:"stroll"},
+{code:"PER",name:"Sergio Perez",team:"Cadillac",number:11,id:"perez"},
+{code:"BOT",name:"Valtteri Bottas",team:"Cadillac",number:77,id:"bottas"}
+];
+function renderDriverCards(list,year){
+ $("driverCount").textContent="/ "+list.length;
+ $("driverGridNote").textContent=year==="2026"?"2026 FORMULA 1 GRID · 11 TEAMS":"HISTORICAL FORMULA 1 GRID · "+year;
+ $("driverCards").innerHTML=list.map(d=>{
+  const photo=d.photo||"",name=d.name||[d.givenName,d.familyName].filter(Boolean).join(" "),team=d.team||"F1 DRIVER";
+  const initials=(d.code||name.split(" ").map(x=>x[0]).join("")).slice(0,3);
+  return '<article class="driver-card profile-driver" data-id="'+esc(d.id||d.driverId||"")+'" data-code="'+esc(d.code||"")+'" style="--team:'+col(d.teamColour||palette[team])+'">'+(photo?'<img class="driver-photo" loading="lazy" src="'+esc(photo)+'" alt="'+esc(name)+'" onerror="this.remove()"/>':'<div class="driver-photo-fallback">'+esc(initials)+'</div>')+'<i class="team-stripe"></i><span class="driver-no">#'+esc(d.number||d.permanentNumber||"—")+'</span><h3>'+esc(name)+'</h3><p>'+esc(team)+' · Driver profile</p><span class="profile-hint">BIO · CAREER · NATIONALITY ↗</span></article>';
+ }).join("")||'<div class="empty-state card-empty">No driver records for this season.</div>';
 }
+async function loadProfiles(year){
+ const season=String(year||"2026");
+ try{
+  const [data,open]=await Promise.all([jol("/"+season+"/drivers.json?limit=100"),api("/drivers?session_key=latest").catch(()=>[])]);
+  const archive=rows(data,"Drivers");
+  const openByCode=new Map(open.map(d=>[String(d.name_acronym||"").toUpperCase(),d]));
+  if(season==="2026"){
+   const list=currentGrid2026.map(d=>{const a=archive.find(x=>String(x.code||"").toUpperCase()===d.code)||{};const o=openByCode.get(d.code)||{};return {...d,photo:o.headshot_url||"",teamColour:o.team_colour||palette[d.team],driverId:a.driverId||d.id};});
+   renderDriverCards(list,season);return;
+  }
+  const list=archive.map(d=>{const o=openByCode.get(String(d.code||"").toUpperCase())||{};return {...d,name:[d.givenName,d.familyName].filter(Boolean).join(" "),team:o.team_name||"Season archive",number:o.driver_number||d.permanentNumber,photo:o.headshot_url||"",teamColour:o.team_colour||palette[o.team_name]};});
+  renderDriverCards(list,season);
+ }catch(e){$("driverCards").innerHTML='<div class="empty-state card-empty">Driver profiles could not load for '+esc(season)+'.</div>'}
+}
+
 async function showDriver(id,code){
  try{
   let [dData,open]=await Promise.all([jol("/drivers/"+encodeURIComponent(id)+".json"),api("/drivers?session_key=latest").catch(()=>[])]);
@@ -176,7 +217,7 @@ async function loadDashboard(){
  $("dataStatus").textContent="CONNECTING TO RACE DATA";$("updatedAt").textContent="FETCHING";
  let year=$("standingsYear").value;
  try{let [meetings,drivers]=await Promise.all([api("/meetings?year=2026"),api("/drivers?session_key=latest")]);renderCalendar(meetings);if(drivers.length)renderDrivers(drivers)}catch(e){$("calendarList").innerHTML='<div class="empty-state">Calendar API temporarily unavailable.</div>'}
- await Promise.all([loadLive(),loadStandings(year),loadProfiles("2026"),populateCompareDrivers(),initHub($("hubYear").value),initResults($("resultsYear").value),loadCircuits("2026")]);
+ await Promise.all([loadLive(),loadStandings(year),loadProfiles($("driverSeason").value||"2026"),populateCompareDrivers(),initHub($("hubYear").value),initResults($("resultsYear").value),loadCircuits("2026")]);
  $("yearNow").textContent=new Date().getFullYear();$("seasonPill").textContent="2026 SEASON";
 }
 
@@ -186,6 +227,13 @@ $("f1QuickGrid").addEventListener("click",async e=>{
  if(b.dataset.session){$("hubSession").value=b.dataset.session;await loadHubSession()}
  $("racehub").scrollIntoView({behavior:"smooth"});
 });
+
+const driverSeasonSelect=$("driverSeason");
+if(driverSeasonSelect){
+ for(let y=2026;y>=1950;y--){const o=document.createElement("option");o.value=String(y);o.textContent=String(y);driverSeasonSelect.appendChild(o)}
+ driverSeasonSelect.value="2026";
+ driverSeasonSelect.addEventListener("change",e=>loadProfiles(e.target.value));
+}
 $("standingsYear").addEventListener("change",e=>loadStandings(e.target.value));
 $("hubYear").addEventListener("change",e=>initHub(e.target.value));
 $("loadSessionBtn").addEventListener("click",loadHubSession);
