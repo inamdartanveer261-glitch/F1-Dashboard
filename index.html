@@ -15,7 +15,7 @@
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <header class="topbar">
     <a class="brand" href="#" aria-label="Apex home"><span class="brand-mark">A</span><span>APEX<span class="brand-dot">.</span></span></a>
-    <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav" aria-label="Open navigation">☰</button><nav class="nav" id="siteNav"><a class="active" href="#overview">Overview</a><a href="#racehub">Race Hub</a><a href="#standings">Standings</a><a href="#drivers">Drivers</a><a href="#teams">Teams</a><a href="#compare">Compare</a><a href="#results">Results</a><a href="#circuits">Circuits</a><a href="#calendar">Calendar</a><a href="#news">News</a></nav>
+    <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav" aria-label="Open navigation">☰</button><nav class="nav" id="siteNav"><a class="active" href="#overview">Home</a><a href="#f1home">F1 Hub</a><a href="#racehub">Race Hub</a><a href="#standings">Standings</a><a href="#drivers">Drivers</a><a href="#teams">Teams</a><a href="#compare">Compare</a><a href="#results">Results</a><a href="#circuits">Circuits</a><a href="#calendar">Calendar</a><a href="#news">News</a></nav>
     <div class="top-actions"><span class="season-pill" id="seasonPill">2026 SEASON</span><button class="icon-btn" id="refreshBtn" aria-label="Refresh data" title="Refresh data">↻</button></div>
   </header>
 
@@ -30,6 +30,15 @@
       <div class="hero-art" aria-hidden="true"><div class="speed-lines"></div><div class="hero-number">01</div><div class="hero-orbit orbit-a"></div><div class="hero-orbit orbit-b"></div><div class="hero-car">F1</div><div class="hero-caption">PRECISION<br>IS EVERYTHING</div></div>
     </section>
 
+    <section class="f1-home" id="f1home">
+      <div class="f1-home-head"><div><p class="section-kicker">YOUR FORMULA 1 DESTINATION</p><h2>F1 <span class="muted">Match Centre</span></h2></div><span class="f1-home-badge">APEX · LIVE & ON DEMAND</span></div>
+      <div class="f1-feature" id="f1Feature"><div><span class="feature-label">NEXT GRAND PRIX</span><h3>Loading race weekend…</h3><p>Official schedule and session information.</p></div><a class="feature-action" href="#racehub">OPEN RACE CENTRE ↗</a></div>
+      <div class="f1-quick-grid" id="f1QuickGrid"><div class="empty-state">Loading Formula 1 schedule…</div></div>
+      <div class="f1-content-rails">
+        <article class="f1-rail"><div class="rail-heading"><div><p class="section-kicker">CATCH THE ACTION</p><h3>Highlights & Videos</h3></div><span>OFFICIAL SOURCES</span></div><a class="video-link" href="https://www.youtube.com/@Formula1" target="_blank" rel="noopener"><b>▶</b><span><strong>Formula 1 Videos</strong><small>Official highlights, interviews and race moments</small></span><i>↗</i></a><a class="video-link" href="https://www.formula1.com/en/video" target="_blank" rel="noopener"><b>▶</b><span><strong>F1 Video Hub</strong><small>Official video collection and features</small></span><i>↗</i></a></article>
+        <article class="f1-rail"><div class="rail-heading"><div><p class="section-kicker">FOLLOW EVERY SESSION</p><h3>Race Centre</h3></div><span>LIVE DATA</span></div><p class="rail-copy">Live timing when a public feed is available, session classification, tyre strategy, pit stops, lap times, weather and race-control messages.</p><a class="rail-button" href="#racehub">EXPLORE SESSION DATA ↗</a></article>
+      </div>
+    </section>
     <section class="section-heading"><div><p class="section-kicker">THE PADDOCK</p><h2>Race Control <span class="muted">/ 01</span></h2></div><span class="section-note">DATA-DRIVEN. RACE-READY.</span></section>
     <section class="stats-grid" id="stats">
       <article class="stat-card"><span class="stat-label">LATEST SESSION</span><strong id="statSession">—</strong><span class="stat-foot" id="statMeeting">Awaiting session data</span></article>
