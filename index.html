@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261205-apex7">
+  <link rel="stylesheet" href="styles.css?v=20261205-apex8">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -99,7 +99,7 @@
     <section class="teams-grid" id="teamCards"><div class="empty-state card-empty">Loading constructor profiles…</div></section>
 
     <section class="section-heading lower-heading" id="circuits"><div><p class="section-kicker">TRACK GUIDE</p><h2>Grand Prix <span class="muted">Circuits</span></h2></div><span class="section-note">CIRCUIT HISTORY & LOCATION</span></section><div class="archive-tools circuit-tools"><input id="circuitSearch" type="search" placeholder="Search any current or historic Grand Prix circuit…" aria-label="Search circuits"><span id="circuitCount" class="archive-count">LOADING CIRCUITS</span></div><section class="circuits-grid" id="circuitCards"><div class="empty-state card-empty">Loading circuit archive…</div></section>
-    <section class="section-heading lower-heading" id="calendar"><div><p class="section-kicker">SAVE THE DATE</p><h2>Race Calendar <span class="muted">/ 04</span></h2></div><span class="section-note">2026 WORLD CHAMPIONSHIP</span></section>
+    <section class="section-heading lower-heading" id="calendar"><div><p class="section-kicker">SAVE THE DATE</p><h2>Race Calendar <span class="muted">/ 04</span></h2><p class="standings-caption" id="calendarSource">OFFICIAL CALENDAR · 2026</p></div><label class="season-select-label">SEASON <select id="calendarYear"><option value="2026" selected>2026</option><option value="2027">2027</option><option value="2025">2025</option><option value="2024">2024</option></select></label></section>
     <section class="calendar-list" id="calendarList"><div class="empty-state">Loading the 2026 calendar…</div></section>
 
     <section class="section-heading lower-heading" id="latest"><div><p class="section-kicker">FROM THE PADDOCK</p><h2>Latest <span class="muted">F1 Updates</span></h2></div><span class="section-note">NEWS · TECH · RACE WEEKENDS</span></section>
@@ -122,8 +122,8 @@
 <footer class="footer"><a class="brand" href="#"><span class="brand-mark">A</span><span>APEX<span class="brand-dot">.</span></span></a><p>AN UNOFFICIAL FAN-MADE FORMULA 1 DASHBOARD.</p><span>BUILT FOR THE LOVE OF RACING · <span id="yearNow">2026</span></span><small class="legal-note">Unofficial independent fan project. Not affiliated with Formula 1, FIA or any team. All third-party images and marks belong to their respective owners.</small></footer>
   </main>
   <div class="toast" id="toast" role="status"></div><dialog class="driver-modal" id="mapModal"><button class="modal-close" id="closeMapModal" aria-label="Close">×</button><h2 id="mapTitle">Circuit Map</h2><iframe id="circuitMap" title="Circuit location map" loading="lazy" referrerpolicy="no-referrer"></iframe></dialog><dialog class="driver-modal circuit-detail-modal" id="circuitDetailModal"><button class="modal-close" id="closeCircuitDetail" aria-label="Close">×</button><div id="circuitDetailBody"></div></dialog><dialog class="driver-modal" id="driverModal"><button class="modal-close" id="closeDriverModal" aria-label="Close">×</button><div id="driverModalBody"></div></dialog><dialog class="driver-modal team-detail-modal" id="teamDetailModal"><button class="modal-close" id="closeTeamDetail" aria-label="Close">×</button><div id="teamDetailBody"></div></dialog>
-  <script src="app.js?v=20261205-apex7"></script>
-  <script src="circuits3d.js?v=20261205-apex7"></script>
-  <script src="assistant.js?v=20261205-apex7"></script>
+  <script src="app.js?v=20261205-apex8"></script>
+  <script src="circuits3d.js?v=20261205-apex8"></script>
+  <script src="assistant.js?v=20261205-apex8"></script>
 </body>
 </html>
