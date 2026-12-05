@@ -111,22 +111,28 @@
   injectStyles();
   try{const r=await fetch(DATA_URL);if(!r.ok)throw Error("Circuit geometry feed unavailable");const json=await r.json();features=json.features||[]}
   catch(e){console.warn("APEX circuit geometry:",e);features=[]}
-  const cards=[...document.querySelectorAll("#circuitCards .circuit-card")];
-  cards.forEach((card,i)=>{
-   const btn=card.querySelector(".circuit-map-btn");if(!btn)return;
-   const c={circuitId:btn.dataset.id,circuitName:btn.dataset.name,Location:{locality:card.querySelector(".section-kicker")?.textContent,country:card.querySelector("span:not(.circuit-round)")?.textContent}};
-   const f=findFeature(c),coords=coordsOf(f),path=project(coords);
-   const round=card.querySelector(".circuit-round");if(round)round.textContent=String(i+1).padStart(2,"0");
-   card.classList.add("circuit-card");
-   const meta=card.querySelector("span:not(.circuit-round)");
-   if(meta)meta.classList.add("circuit-place");
-   const svg='<svg class="circuit-thumb" viewBox="0 0 520 260" role="img" aria-label="'+(f?"Geographic track layout":"Circuit layout unavailable")+'"><path class="track-under" d="'+path+'"/><path d="'+path+'"/></svg>';
-   const title=card.querySelector("strong");if(title)title.insertAdjacentHTML("beforebegin",svg);
-   card.querySelector(".circuit-map-btn").innerHTML=f?'OPEN INTERACTIVE 3D ↗':'VIEW CIRCUIT INFO ↗';
-   if(f)card.querySelector(".circuit-map-btn").dataset.geometry="yes";
-  });
   const root=$("circuitCards");
-  root.addEventListener("click",e=>{const b=e.target.closest(".circuit-map-btn");if(!b)return;e.preventDefault();e.stopImmediatePropagation();const c={circuitId:b.dataset.id,circuitName:b.dataset.name,Location:{locality:b.closest(".circuit-card").querySelector(".section-kicker")?.textContent,country:b.closest(".circuit-card").querySelector(".circuit-place")?.textContent}};const f=findFeature(c);if(f)show3D(c,f);else{$("circuitDetailBody").innerHTML='<h2>'+c.circuitName+'</h2><p>3D track geometry is not available in the open dataset for this circuit yet.</p>'; $("circuitDetailModal").showModal()}},true);
+  const decorate=()=>{
+   const cards=[...root.querySelectorAll(".circuit-card")];
+   cards.forEach((card,i)=>{
+    const btn=card.querySelector(".circuit-map-btn");if(!btn)return;
+    const c={circuitId:btn.dataset.id,circuitName:btn.dataset.name,Location:{locality:card.querySelector(".section-kicker")?.textContent,country:card.querySelector(".circuit-place")?.textContent||card.querySelector("span:not(.circuit-round)")?.textContent}};
+    const f=findFeature(c),coords=coordsOf(f),path=project(coords);
+    const round=card.querySelector(".circuit-round");if(round)round.textContent=String(i+1).padStart(2,"0");
+    card.classList.add("circuit-card");
+    const meta=card.querySelector("span:not(.circuit-round)");if(meta)meta.classList.add("circuit-place");
+    if(!card.querySelector(".circuit-thumb")){
+     const svg='<svg class="circuit-thumb" viewBox="0 0 520 260" role="img" aria-label="'+(f?"Geographic track layout":"Circuit layout unavailable")+'"><path class="track-under" d="'+path+'"/><path d="'+path+'"/></svg>';
+     const title=card.querySelector("strong");if(title)title.insertAdjacentHTML("beforebegin",svg);
+    }
+    btn.innerHTML=f?'OPEN INTERACTIVE 3D ↗':'VIEW CIRCUIT INFO ↗';
+    if(f)btn.dataset.geometry="yes";
+   });
+  };
+  decorate();
+  const observer=new MutationObserver(()=>decorate());
+  observer.observe(root,{childList:true,subtree:true});
+  root.addEventListener("click",e=>{const b=e.target.closest(".circuit-map-btn");if(!b)return;e.preventDefault();e.stopImmediatePropagation();const card=b.closest(".circuit-card");const c={circuitId:b.dataset.id,circuitName:b.dataset.name,Location:{locality:card.querySelector(".section-kicker")?.textContent,country:card.querySelector(".circuit-place")?.textContent}};const f=findFeature(c);if(f)show3D(c,f);else{$("circuitDetailBody").innerHTML='<h2>'+c.circuitName+'</h2><p>3D track geometry is not available in the open dataset for this circuit yet.</p>'; $("circuitDetailModal").showModal()}},true);
  }
  const close=()=>dispose();
  document.addEventListener("DOMContentLoaded",()=>{setTimeout(load,900);$("closeCircuitDetail")?.addEventListener("click",close);$("circuitDetailModal")?.addEventListener("close",close)});
