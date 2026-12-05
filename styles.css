@@ -348,3 +348,9 @@ img{max-width:100%}
 .top-standings-grid table thead th{position:sticky;top:0;z-index:2;background:#171d27}
 .top-standings-grid .standings-panel{min-height:0}
 @media(max-width:850px){.top-standings-heading{margin-top:22px}.standings-live-badge{margin-left:0}.standings-updated{width:100%}.top-standings-grid .table-wrap{max-height:480px}}
+
+/* APEX 2.2 live timing metrics */
+#leaderboard td:nth-child(4),#leaderboard td:nth-child(5),#leaderboard td:nth-child(6){font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+#leaderboard td:nth-child(4){color:#ff747b}
+#leaderboard td:nth-child(6){color:#aab4c2}
+@media(max-width:700px){#leaderboard{font-size:10px}#leaderboard th,#leaderboard td{padding:10px 8px}#leaderboard .driver-code{display:block;font-size:8px}}
