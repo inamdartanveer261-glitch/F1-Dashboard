@@ -77,4 +77,81 @@ async function circuitPage(){const d=await jol('circuits.json'),list=mr(d).Circu
 document.getElementById('menuBtn').onclick=()=>nav.classList.toggle('open');window.addEventListener('hashchange',render);window.addEventListener('DOMContentLoaded',render);if(!location.hash)location.hash='#/';
 })();
 </script>
+
+<style>
+#nav a.live-link{color:#fff;background:#a90805;border-bottom-color:#ff342d}
+.live-wrap{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);gap:16px}
+.live-board{background:#111116;border:1px solid #34343d;border-radius:5px;overflow:hidden}
+.live-board-head{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:16px 18px;background:#1a1a21;border-bottom:1px solid #34343d}
+.live-row{display:grid;grid-template-columns:42px 5px minmax(100px,1fr) 65px 65px 75px;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid #282830;font-size:13px}
+.live-row:last-child{border:0}.live-row img{width:38px;height:38px;object-fit:cover;object-position:top;border-radius:3px;background:#25252d}
+.live-driver{display:flex;align-items:center;gap:10px;min-width:0}.live-driver b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.live-driver small{color:#999}
+.live-pos{font-size:20px;font-weight:900;color:#aaa}.live-pill{font-size:10px;font-weight:900;letter-spacing:.1em;padding:5px 8px;border-radius:3px;background:#292930;color:#ddd}.live-pill.on{background:#9b1713;color:white}.live-side{display:grid;gap:14px;align-content:start}.live-stat{display:grid;grid-template-columns:1fr 1fr;gap:8px}.live-stat .stat{min-width:0}.live-stat strong{font-size:20px;overflow-wrap:anywhere}.live-feed{max-height:290px;overflow:auto}.live-feed p{padding:9px 0;margin:0;border-bottom:1px solid #292930;font-size:13px}.live-actions{display:flex;gap:8px;flex-wrap:wrap}.live-note{color:#aaa;font-size:12px;line-height:1.5}
+@media(max-width:800px){.live-wrap{grid-template-columns:1fr}.live-row{grid-template-columns:28px 4px minmax(90px,1fr) 52px 55px}.live-row .live-extra{display:none}.live-row img{width:32px;height:32px}.live-board-head{align-items:flex-start;flex-direction:column}}
+</style>
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s), escLive=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const API='https://api.openf1.org/v1', TTL=30000;
+let liveTimer=null, liveRouteToken=0, busy=0, queue=Promise.resolve(), lastStart=0;
+const cacheKey=u=>'apex_live_'+u;
+function cached(u){try{const x=JSON.parse(localStorage.getItem(cacheKey(u))||'null');if(x&&Date.now()-x.t<TTL)return x.d}catch(e){}return null}
+function save(u,d){try{localStorage.setItem(cacheKey(u),JSON.stringify({t:Date.now(),d}))}catch(e){}}
+async function api(u,attempt=0){
+ const c=cached(u);if(c)return c;
+ await new Promise(resolve=>{queue=queue.then(async()=>{const wait=Math.max(0,300-(Date.now()-lastStart));if(wait)await new Promise(r=>setTimeout(r,wait));lastStart=Date.now();resolve()})});
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+ try{const r=await fetch(API+u,{signal:controller.signal,headers:{Accept:'application/json'}});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();save(u,d);return d}
+ catch(e){if(attempt<2){await new Promise(r=>setTimeout(r,500*Math.pow(2,attempt)));return api(u,attempt+1)}throw e}
+ finally{clearTimeout(timer)}
+}
+function fmtTime(v){if(!v)return '—';const n=Number(v);return Number.isFinite(n)?n.toFixed(3)+'s':String(v)}
+function driverLabel(d){return d.full_name||[d.first_name,d.last_name].filter(Boolean).join(' ')||d.name_acronym||('Car '+d.driver_number)}
+function card(d,i,position){
+ const team=d.team_colour?'#'+d.team_colour:'#e10600',name=driverLabel(d),img=d.headshot_url||'';
+ const gap=position?.gap_to_leader!=null?fmtTime(position.gap_to_leader):'—';
+ const interval=position?.interval!=null?fmtTime(position.interval):'—';
+ return '<div class="live-row"><div class="live-pos">'+(position?.position||i+1)+'</div><i style="height:32px;background:'+team+'"></i><div class="live-driver">'+(img?'<img src="'+escLive(img)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'<img alt="" src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2738%27 height=%2738%27/%3E">')+'<div><b>'+escLive(name)+'</b><small>'+escLive(d.team_name||d.team_colour||'F1 driver')+' · #'+escLive(d.driver_number)+'</small></div></div><b>'+escLive(gap)+'</b><span>'+escLive(interval)+'</span><span class="live-extra">'+escLive(position?.date||'')+'</span></div>'
+}
+function stop(){if(liveTimer){clearInterval(liveTimer);liveTimer=null}liveRouteToken++}
+async function renderLive(){
+ stop();const token=liveRouteToken;
+ const app=document.getElementById('app');if(!app)return;
+ app.innerHTML='<div class="section-head"><div><div class="kicker">APEX RACE CONTROL</div><h2>Live <span class="muted">Center</span></h2></div><span class="live-pill">CONNECTING…</span></div><div class="loading">Finding the latest Formula 1 session…</div>';
+ try{
+  const sessions=await api('/sessions?session_key=latest');if(token!==liveRouteToken)return;
+  const session=sessions?.[0];if(!session){app.innerHTML='<div class="notice">OpenF1 has not published a session yet. Live Center will show the latest available session when the feed is available.</div>';return}
+  const key=session.session_key;
+  app.innerHTML='<div class="section-head"><div><div class="kicker">APEX RACE CONTROL</div><h2>Live <span class="muted">Center</span></h2></div><span id="liveState" class="live-pill">LATEST SESSION</span></div><div class="race-hero"><div class="kicker" id="liveMeeting">'+escLive(session.meeting_name)+' · '+escLive(session.session_name)+'</div><h2 style="font-size:clamp(28px,5vw,48px);margin:8px 0" id="liveTitle">Loading session data…</h2><p id="liveMeta">'+escLive(session.circuit_short_name||'')+' · '+escLive(session.country_name||'')+' · '+escLive(session.date_start||'')+'</p><div class="live-actions"><button class="btn" id="liveRefresh">REFRESH NOW</button><span class="live-pill" id="liveUpdated">Waiting for timing feed</span></div></div><div class="live-wrap" style="margin-top:16px"><section class="live-board"><div class="live-board-head"><div><div class="kicker">TIMING TOWER</div><b>Driver leaderboard</b></div><span class="live-pill" id="liveCount">— CARS</span></div><div id="liveBoard"><div class="loading">Loading leaderboard…</div></div></section><aside class="live-side"><section class="panel"><div class="kicker">SESSION CONDITIONS</div><div class="live-stat" id="liveWeather"><div class="stat"><strong>—</strong><span>AIR °C</span></div><div class="stat"><strong>—</strong><span>TRACK °C</span></div><div class="stat"><strong>—</strong><span>WIND KM/H</span></div><div class="stat"><strong>—</strong><span>HUMIDITY</span></div></div></section><section class="panel"><div class="kicker">RACE CONTROL</div><div class="live-feed" id="liveControl"><p>Race-control messages will appear when published.</p></div></section><section class="panel"><div class="kicker">TEAM RADIO</div><div class="live-feed" id="liveRadio"><p>Radio metadata appears only when OpenF1 publishes it; audio availability varies.</p></div></section></aside></div><p class="live-note">Data source: OpenF1. When no session is running, this page displays the latest session available in the public feed—not fabricated live timing. Some fields, team radio and telemetry may be unavailable outside a session or delayed by the provider.</p>';
+  async function refresh(){
+   if(token!==liveRouteToken||document.hidden)return;
+   const jobs=await Promise.allSettled([
+    api('/drivers?session_key='+key),api('/position?session_key='+key),api('/weather?session_key='+key),api('/race_control?session_key='+key),api('/team_radio?session_key='+key)
+   ]);if(token!==liveRouteToken)return;
+   const val=i=>jobs[i].status==='fulfilled'?jobs[i].value:[];
+   const ds=val(0),ps=val(1),ws=val(2),rc=val(3),radio=val(4);
+   const latestPos=new Map();ps.forEach(p=>{const old=latestPos.get(p.driver_number);if(!old||String(p.date)>String(old.date))latestPos.set(p.driver_number,p)});
+   const ordered=[...ds].sort((a,b)=>(latestPos.get(a.driver_number)?.position??999)-(latestPos.get(b.driver_number)?.position??999));
+   $('#liveBoard').innerHTML=ordered.length?ordered.map((d,i)=>card(d,i,latestPos.get(d.driver_number))).join(''):'<div class="notice">No leaderboard data was returned for this session. Try refresh; some sessions publish limited data.</div>';
+   $('#liveCount').textContent=(ds.length||0)+' CARS';
+   $('#liveTitle').textContent=ds.length?'Session data received':(session.session_name+' · timing not published');
+   const w=ws[ws.length-1];if(w)$('#liveWeather').innerHTML=[['air_temperature','AIR °C'],['track_temperature','TRACK °C'],['wind_speed','WIND KM/H'],['humidity','HUMIDITY']].map(([k,l])=>'<div class="stat"><strong>'+escLive(w[k])+'</strong><span>'+l+'</span></div>').join('');
+   $('#liveControl').innerHTML=rc.length?rc.slice(-12).reverse().map(x=>'<p><b>'+escLive(x.category||'MESSAGE')+'</b> · '+escLive(x.message||x.flag||'')+'</p>').join(''):'<p>No race-control messages in this session feed.</p>';
+   $('#liveRadio').innerHTML=radio.length?radio.slice(-8).reverse().map(x=>'<p><b>CAR '+escLive(x.driver_number)+'</b> · '+escLive(x.date||'Radio message')+'</p>').join(''):'<p>No team-radio metadata available for this session.</p>';
+   const end=session.date_end?new Date(session.date_end).getTime():0,now=Date.now();
+   const state=session.date_start&&new Date(session.date_start).getTime()<=now&&(!end||now<=end+15*60*1000)?'LIVE':'LATEST SESSION';
+   $('#liveState').textContent=state;$('#liveState').classList.toggle('on',state==='LIVE');
+   $('#liveUpdated').textContent='Updated '+new Date().toLocaleTimeString();
+  }
+  await refresh();if(token===liveRouteToken)liveTimer=setInterval(refresh,15000);
+  $('#liveRefresh').onclick=refresh;
+ }catch(e){if(token===liveRouteToken)app.innerHTML='<div class="section-head"><div><div class="kicker">APEX RACE CONTROL</div><h2>Live <span class="muted">Center</span></h2></div></div><div class="error">Could not load OpenF1 session data: '+escLive(e.message)+'. The provider may be temporarily unavailable.</div><button class="btn" onclick="location.reload()">RETRY</button>'}
+}
+function routeLive(){const page=location.hash.replace(/^#\/?/,'').split('/')[0];if(page==='live')renderLive();else stop()}
+const nav=document.getElementById('nav');if(nav&&!nav.querySelector('[href="#/live"]')){const a=document.createElement('a');a.href='#/live';a.textContent='Live Center';a.className='live-link';nav.insertBefore(a,nav.querySelector('[href="#/drivers"]'))}
+window.addEventListener('hashchange',routeLive);document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(location.hash.replace(/^#\/?/,'').startsWith('live'))renderLive()});
+if(location.hash.replace(/^#\/?/,'').split('/')[0]==='live')renderLive();
+})();
+</script>
 </body></html>
