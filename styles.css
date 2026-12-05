@@ -82,3 +82,14 @@
 
 /* Interactive circuit explorer */
 .circuit-detail-modal{width:min(900px,calc(100% - 24px));max-height:92vh}.circuit-detail-modal h2{font-size:38px;margin:8px 0}.circuit-disclaimer,.circuit-data-note{font-size:10px;line-height:1.6;color:#8994a3}.track-stage{position:relative;margin:16px 0;background:radial-gradient(ellipse at center,rgba(237,28,36,.12),#0b0f16 68%);border:1px solid #303a49;padding:12px;overflow:hidden;perspective:900px}.track-svg{width:100%;height:auto;min-height:220px;transform:rotateX(28deg) rotateZ(-5deg);filter:drop-shadow(0 18px 12px rgba(0,0,0,.65));overflow:visible}.track-glow{fill:none;stroke:rgba(237,28,36,.22);stroke-width:27;stroke-linecap:round;stroke-linejoin:round}.track-line{fill:none;stroke:#e8edf4;stroke-width:12;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:2 1}.corner-hotspot{cursor:pointer;outline:none}.corner-hotspot circle{fill:#ed1c24;stroke:#fff;stroke-width:2;transition:.2s}.corner-hotspot text{fill:#fff;font:700 10px sans-serif;text-anchor:middle;pointer-events:none}.corner-hotspot:hover circle,.corner-hotspot.selected circle{fill:#fff;stroke:#ed1c24;stroke-width:4;r:14}.corner-hotspot:hover text,.corner-hotspot.selected text{fill:#111}.track-stage-label{font-size:8px;letter-spacing:1.5px;color:#aab4c2;text-align:center}.corner-detail{padding:13px 15px;background:#1a222e;border-left:3px solid var(--red);font-size:11px;color:#dce2ea;min-height:42px}.circuit-subhead{font:700 18px var(--display);margin:22px 0 10px}.circuit-location-map{width:100%;height:230px;border:1px solid var(--line);background:#151b25}@media(max-width:600px){.track-svg{min-height:170px}.circuit-detail-modal{padding:18px}.circuit-detail-modal h2{font-size:30px}}
+/* Compact expandable race-weekend data */
+.racehub-details{margin:0 0 18px;border:1px solid var(--line);background:rgba(17,21,29,.72)}
+.racehub-details>summary{list-style:none;cursor:pointer;padding:15px 18px;font:800 17px var(--display);letter-spacing:.7px;color:#f2f4f7;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.racehub-details>summary::-webkit-details-marker{display:none}
+.racehub-details>summary:after{content:"＋";color:var(--red);font:700 20px var(--font)}
+.racehub-details[open]>summary:after{content:"−"}
+.racehub-details>summary span{font:700 8px var(--font);letter-spacing:1px;color:#818b99;text-align:right}
+.racehub-details[open]>summary{border-bottom:1px solid var(--line)}
+.racehub-details .racehub-grid,.racehub-details .detail-panel{margin-top:12px}
+.racehub-details .racehub-grid:last-child{margin-bottom:12px}
+@media(max-width:600px){.racehub-details>summary{font-size:15px;padding:13px}.racehub-details>summary span{max-width:48%;line-height:1.5}}
